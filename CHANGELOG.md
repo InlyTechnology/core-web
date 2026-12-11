@@ -13,9 +13,8 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   signed the same person straight back in: logging out did nothing, and on
   a shared computer the next person got the previous one's access. The CP
   logout now follows Core's single-use sign-out link, and whoever signs in
-  next comes back to the CP. It falls back to the
-  plain CP logout when Core cannot give one (a Core older than the route
-  included). Needs the inly-core release with
+  next comes back to the CP. It falls back to the plain CP logout when
+  Core cannot give one (a Core older than the route included). Needs the inly-core release with
   `/api/app/cms-sso/client/sign-out-link`. See `docs/cms-sign-in.md`.
 - **A site rule: pictures say which sizes they need.** Site-ci's gate fails
   an `<x-core-img>` or `<x-core-media>` in `resources/views` that has

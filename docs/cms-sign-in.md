@@ -60,7 +60,8 @@ What the feature holds the CP to:
 - Signing out of the CP signs out of Core too. Without it the next visit
   to the login page would go through Core, which still knows the person,
   and sign them straight back in: on a shared computer the next person
-  would get the previous one's access.
+  would get the previous one's access. Signing out while impersonating
+  someone in the CP names that person, so Core signs nobody out.
 - An expired CP session never asks for a password: Statamic's CP auth is
   switched off per request, so the session timer sends the browser to the
   login page, and from there through Core back to the page it was on.
