@@ -325,9 +325,11 @@ class SeoTest extends TestCase
     public function test_each_site_and_each_request_reads_its_own_page_not_found_entry(): void
     {
         config(['statamic.system.multisite' => true]);
-        Collection::find('pages')->sites(['default', 'other'])->save();
-        Entry::make()->id('missing')->collection('pages')->locale('default')->slug('not-found')->data(['title' => 'Lost?'])->save();
-        Entry::make()->id('saknas')->collection('pages')->locale('other')->slug('saknas')->data(['title' => 'Vilse?'])->save();
+        // A collection of its own: from Statamic 6.43 a collection whose sites change is read again from disk, where
+        // setUp()'s pages lie as a single site's, outside the site folders a multisite read expects.
+        Collection::make('errors')->routes('/{slug}')->sites(['default', 'other'])->save();
+        Entry::make()->id('missing')->collection('errors')->locale('default')->slug('not-found')->data(['title' => 'Lost?'])->save();
+        Entry::make()->id('saknas')->collection('errors')->locale('other')->slug('saknas')->data(['title' => 'Vilse?'])->save();
         $set = GlobalSet::make('configuration')->title('Configuration')->sites(['default' => null, 'other' => null]);
         $set->save();
         $set->in('default')->data(['error_404_entry' => ['missing']])->save();
