@@ -4,6 +4,7 @@ namespace Inly\CoreWeb\Tests\Feature;
 
 use Closure;
 use Composer\InstalledVersions;
+use Composer\Semver\VersionParser;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Http\Request;
@@ -20,9 +21,8 @@ use Statamic\StaticCaching\StaticCacheManager;
 
 /**
  * The `half` cacher serves a cached page only when its request started after
- * the page was last cleared: a page Statamic cached while a clear ran, which
- * lost its place on the URL list, is a miss instead of outliving every later
- * clear.
+ * the page was last cleared: a page rendered before a clear and stored after
+ * it is a miss instead of the stale copy.
  */
 class GuardedApplicationCacherTest extends TestCase
 {
@@ -54,7 +54,7 @@ class GuardedApplicationCacherTest extends TestCase
 
     public function test_statamics_cacher_before_6_43_keeps_a_page_cached_during_a_flush_through_every_later_flush(): void
     {
-        if (version_compare((string) InstalledVersions::getVersion('statamic/cms'), '6.43', '>=')) {
+        if (! InstalledVersions::satisfies(new VersionParser, 'statamic/cms', '<6.43')) {
             $this->markTestSkipped('From Statamic 6.43 a page cached during a flush is listed again (statamic/cms#15914).');
         }
 
