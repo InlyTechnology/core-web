@@ -171,6 +171,19 @@ class ObjectPreviewTest extends TestCase
         $this->get('/core-preview/object?type=campaign&id=7&site=default&state=short', ['Referer' => 'https://evil.example/x'])->assertNotFound();
     }
 
+    public function test_a_page_on_statamics_routes_renders_its_nocache_regions_without_a_static_cache(): void
+    {
+        Route::get('cached/{slug}', fn (string $slug) => SnapshotPage::for('campaigns')->render('campaign-preview', [
+            'campaign' => SnapshotPage::for('campaigns')->find(fn (array $doc) => $doc['slug'] === $slug),
+            'others' => '',
+        ]))->middleware('statamic.web');
+        app(SnapshotRegistry::class)->get('campaigns')->pages(fn (array $doc) => ($doc['hidden'] ?? false) ? null : '/cached/'.$doc['slug']);
+
+        $this->get('/core-preview/object?type=campaign&id=7&site=default&state='.self::STATE)
+            ->assertOk()
+            ->assertSee('REGION Spring, unsaved</p>', false);
+    }
+
     public function test_a_preview_leaves_the_public_static_cache_and_its_nocache_regions_alone(): void
     {
         config([

@@ -3,6 +3,7 @@
 namespace Inly\CoreWeb\Tests\Feature;
 
 use Closure;
+use Composer\InstalledVersions;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Http\Request;
@@ -38,8 +39,25 @@ class GuardedApplicationCacherTest extends TestCase
         $this->store = new InterleavingStore;
     }
 
-    public function test_statamics_cacher_keeps_a_page_cached_during_a_flush_through_every_later_flush(): void
+    public function test_statamics_cacher_serves_a_page_rendered_before_a_clear_and_stored_after(): void
     {
+        $cacher = new ApplicationCacher(new Repository($this->store), []);
+        $request = $this->request(self::PAGE, at: 0);
+
+        $this->now += 5;
+        $cacher->invalidateUrl('/products/orange', 'http://default.test');
+        $this->store($cacher, $request, 'rendered before the save');
+
+        // Upstream's bug, kept as the guard's reason: once this fails, Statamic no longer serves a copy older than a clear.
+        $this->assertSame('rendered before the save', $this->served($cacher, self::PAGE));
+    }
+
+    public function test_statamics_cacher_before_6_43_keeps_a_page_cached_during_a_flush_through_every_later_flush(): void
+    {
+        if (version_compare((string) InstalledVersions::getVersion('statamic/cms'), '6.43', '>=')) {
+            $this->markTestSkipped('From Statamic 6.43 a page cached during a flush is listed again (statamic/cms#15914).');
+        }
+
         $cacher = new ApplicationCacher(new Repository($this->store), []);
         $this->cache($cacher, self::PAGE, 'v1', at: 0);
         $this->store->whenForgetting(fn () => $this->cache($cacher, self::PAGE, 'v2', at: 1));
@@ -51,7 +69,6 @@ class GuardedApplicationCacherTest extends TestCase
         $cacher->flush();
         $cacher->invalidateUrl('/products/orange', 'http://default.test');
 
-        // Upstream's bug, kept as the guard's reason: once this fails, Statamic lists the page and the guard can go.
         $this->assertSame('v2', $this->served($cacher, self::PAGE));
     }
 
@@ -78,8 +95,11 @@ class GuardedApplicationCacherTest extends TestCase
 
         $cacher->invalidateUrl('/products/orange', 'http://default.test');
 
-        $this->assertSame([], $cacher->getUrls('http://default.test')->all());
         $this->assertNull($this->served($cacher, self::PAGE));
+
+        $this->cache($cacher, self::PAGE, 'v3', at: 5);
+        $this->assertSame('v3', $this->served($cacher, self::PAGE));
+        $this->assertContains('/products/orange', $cacher->getUrls('http://default.test')->all());
     }
 
     public function test_a_page_rendered_before_its_path_was_cleared_is_a_miss_when_stored_after(): void
