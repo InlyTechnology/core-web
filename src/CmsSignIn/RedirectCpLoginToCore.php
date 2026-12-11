@@ -26,6 +26,9 @@ use Symfony\Component\HttpFoundation\Response;
  * the CP sends the browser to its login page instead, and from there to Core
  * with the page it was on. It is switched off per request, after Statamic has
  * registered its routes, so the login route this answers stays.
+ *
+ * Signing out of the CP signs out of Core too: otherwise the next visit to the
+ * login page would come straight back signed in as the same person.
  */
 class RedirectCpLoginToCore
 {
@@ -49,11 +52,29 @@ class RedirectCpLoginToCore
 
         $response = $next($request);
 
+        // Ahead of the guest check: the CP's sign-out button asks Statamic to land on the login page, which that
+        // check would send straight back through Core.
+        if ($request->is($cp.'/auth/logout') && $response instanceof RedirectResponse) {
+            return $this->signOutOfCore($response);
+        }
+
         if ($this->sendsGuestToLogin($request, $response, $cp)) {
             return $this->toCore($request->getRequestUri());
         }
 
         return $response;
+    }
+
+    /**
+     * Retargets Statamic's own redirect rather than replacing it, since that
+     * response carries the rotated session cookie.
+     */
+    private function signOutOfCore(RedirectResponse $response): RedirectResponse
+    {
+        $coreUserId = app(SignOutFromCore::class)->coreUserId();
+        $url = $coreUserId === null ? null : app(CmsHandoff::class)->signOutUrl($coreUserId);
+
+        return $url === null ? $response : $response->setTargetUrl($url);
     }
 
     private function toCore(string $next): RedirectResponse

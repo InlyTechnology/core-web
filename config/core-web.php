@@ -742,8 +742,8 @@ return [
     | reconcile_schedule: the cron `core:reconcile-cms-users` runs on, the
     | sweep under a lost notice; null schedules nothing.
     |
-    | core: Core's own paths for signing in, confirming a hand-off and
-    | reconciling.
+    | core: Core's own paths for signing in, confirming a hand-off,
+    | reconciling and asking for the link that signs a person out of Core.
     |
     */
 
@@ -765,6 +765,7 @@ return [
             'sign_in' => '/sso/cms',
             'verify' => '/api/app/cms-sso/client/verify',
             'reconcile' => '/api/app/cms-users/client/reconcile',
+            'sign_out' => '/api/app/cms-sso/client/sign-out-link',
         ],
     ],
 
