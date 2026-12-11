@@ -94,7 +94,7 @@ composer test     # PHPUnit
 composer format   # Pint
 ```
 
-CI runs the suite and `pint --test` on every push and pull request.
+CI runs the suite and `pint --test` on pushes to main, on pull requests, and daily on main.
 
 ## Releasing
 

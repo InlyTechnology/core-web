@@ -37,6 +37,7 @@ jobs:
           fetch-depth: 0
 
       - name: Require green tests on main
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -46,8 +47,13 @@ jobs:
           if [[ "$(git log -1 --format=%s HEAD)" == "Release v"* && "$(git diff --name-only HEAD^ HEAD)" == "CHANGELOG.md" ]]; then
             sha="$(git rev-parse HEAD^)"
           fi
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name | startswith("PHP "))]')"
+          # Every Tests run on the sha, the daily ones included, adds its own
+          # check runs, and filter=latest only dedupes within one run: judge
+          # each job by its most recent run, so a later green run clears an
+          # earlier red one.
+          runs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?filter=all&per_page=100" \
+            --jq '.check_runs[] | select(.name | startswith("PHP ")) | {id, name, status, conclusion}' \
+            | jq -s 'group_by(.name) | map(max_by(.id))')"
           if [[ "$(jq length <<< "$runs")" == 0 ]] || jq -e 'any(.[]; .conclusion != "success")' <<< "$runs" > /dev/null; then
             echo "::error::The Tests workflow has not passed on $sha."
             jq -r '.[] | "\(.name): \(.status) \(.conclusion // "")"' <<< "$runs"
