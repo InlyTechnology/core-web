@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  # No lockfile, so every run installs the newest dependencies. A daily run
+  # catches a release that breaks core-web the day it lands, on main, rather
+  # than on whichever unrelated PR happens to run next.
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
