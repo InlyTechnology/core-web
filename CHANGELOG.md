@@ -27,6 +27,11 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   read the file back from the bucket, and a copy of a few thousand files
   waited on each of those reads in turn. A request the site turns away for
   sending too many is sent again after the wait it asks for.
+- **Fixed: on Statamic 6.43 and later, Core's preview of a page with a
+  `@nocache` region showed a `404`**, for a page on Statamic's `statamic.web`
+  routes, with or without a static cache. The preview keeps the page's
+  regions for its own request again. See
+  `docs/object-preview.md#the-preview-route`.
 
 ### Upgrade notes
 

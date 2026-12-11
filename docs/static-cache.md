@@ -201,12 +201,15 @@ next cleared.
 Statamic's `half` cacher stores each cached page under a key of its own and
 keeps a list of the cached URLs for each domain. A clear (a save's flush, an
 invalidated URL, the CP's Invalidate) deletes only the pages it finds on that
-list. A page a visitor caches while a clear runs can be stored after the
-clear took its URL off the list. Every later visit is then served that copy,
-and no save or Invalidate reaches it until it expires or the store holding
-it is emptied: `statamic:static:clear` with a dedicated `static_cache`
-store, `cache:clear` without one. The same address with a trailing slash
-or another query string is cached apart, so it can show the current page.
+list. A page whose render started before a clear and is stored after it is
+served as it was before the clear, until it expires or the next clear of
+that page. Before Statamic 6.43, a page a visitor caches while a clear runs
+can also be stored after the clear took its URL off the list. Every later
+visit is then served that copy, and no save or Invalidate reaches it until
+it expires or the store holding it is emptied: `statamic:static:clear` with
+a dedicated `static_cache` store, `cache:clear` without one. The same
+address with a trailing slash or another query string is cached apart, so
+it can show the current page.
 
 core-web runs `GuardedApplicationCacher` in its place, which serves a cached
 page only when the request that rendered it started after the page was last
