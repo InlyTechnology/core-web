@@ -5,6 +5,7 @@ namespace Inly\CoreWeb\CmsSignIn;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inly\CoreWeb\Client\CoreClient;
 use Inly\CoreWeb\Content\CoreEnvelope;
 use Inly\CoreWeb\Content\EnvelopeRefused;
@@ -159,6 +160,42 @@ class CmsHandoff
     public function siteKey(): string
     {
         return (string) config('core-web.cms_sign_in.site');
+    }
+
+    /**
+     * Core's single-use link that signs this person out of Core too, or null
+     * when Core cannot give one: the CP sign-out has happened either way, so
+     * a Core that is down or older than the route must not fail it.
+     */
+    public function signOutUrl(string $coreUserId): ?string
+    {
+        try {
+            $response = CoreClient::fromConfig()->sendResponse('post', $this->corePath('sign_out'), [
+                'user_id' => $coreUserId,
+                // Whoever signs in next goes back to this CMS rather than to Core's home.
+                'return' => '/'.ltrim($this->corePath('sign_in'), '/').'?'.http_build_query(['site' => $this->siteKey()]),
+            ], timeout: 5, connectTimeout: 3);
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        // A Core older than the route answers 404: expected until it updates, so not worth a report.
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        $url = $response->successful() ? $response->json('url') : null;
+
+        // Only ever a page on this site's own Core, whatever the answer says.
+        if (! is_string($url) || ! str_starts_with($url, $this->coreBaseUrl().'/')) {
+            Log::warning('Core gave no sign-out link on CORE_URL, so the CP sign-out left Core signed in.', ['status' => $response->status()]);
+
+            return null;
+        }
+
+        return $url;
     }
 
     /** Where Core sends the browser to sign in. */

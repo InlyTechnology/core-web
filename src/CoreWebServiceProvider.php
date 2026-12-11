@@ -2,6 +2,7 @@
 
 namespace Inly\CoreWeb;
 
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Scheduling\Schedule;
@@ -37,6 +38,7 @@ use Inly\CoreWeb\Cloud\ImportStepCommand;
 use Inly\CoreWeb\Cloud\ScheduledEntriesCommand;
 use Inly\CoreWeb\CmsSignIn\ReconcileCmsUsersCommand;
 use Inly\CoreWeb\CmsSignIn\RedirectCpLoginToCore;
+use Inly\CoreWeb\CmsSignIn\SignOutFromCore;
 use Inly\CoreWeb\CmsSignIn\SsoUserProvider;
 use Inly\CoreWeb\Consent\Consent;
 use Inly\CoreWeb\Consent\ConsentUtilityController;
@@ -745,6 +747,9 @@ class CoreWebServiceProvider extends ServiceProvider
         $this->commands([ReconcileCmsUsersCommand::class]);
 
         Auth::provider(SsoUserProvider::DRIVER, fn () => new SsoUserProvider);
+
+        $this->app->scoped(SignOutFromCore::class);
+        Event::listen(Logout::class, [SignOutFromCore::class, 'remember']);
 
         RateLimiter::for('core-web.cms-sign-in', fn (Request $request) => Limit::perMinute(max(1, (int) config('core-web.cms_sign_in.rate_limit', 10)))
             ->by(ClientAddress::key($request)));
