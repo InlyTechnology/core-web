@@ -8,6 +8,11 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **`Alternates::for($page)`** lists, for a language switcher, every site in
+  the current site's group with the page's URL in each, or that site's home
+  where it has no published translation. hreflang in the head and the
+  sitemap reads the same localizations, so the two agree. See
+  `docs/statamic-helpers.md#language-versions`.
 - **`/favicon.ico` answers with the icon of the site at the address asked**,
   where every domain got the default site's: on an install with a site per
   domain, each domain now shows its own. See `docs/favicons.md#what-it-serves`.

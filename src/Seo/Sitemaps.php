@@ -117,16 +117,7 @@ final class Sitemaps
             return [];
         }
 
-        $identifier = $entry->site()->attribute('identifier');
-        $origin = $entry->root();
-
-        $alternates = Site::all()
-            ->filter(fn ($site) => $site->attribute('identifier') === $identifier)
-            ->map(fn ($site) => $origin->in($site->handle()))
-            ->filter(fn ($entry) => $entry !== null && $entry->published() && $entry->url() !== null && ! Seo::noindex($entry))
-            ->map(fn (Entry $entry) => ['hreflang' => str_replace('_', '-', (string) $entry->site()->locale()), 'href' => (string) $entry->absoluteUrl()])
-            ->values()
-            ->all();
+        $alternates = Seo::hreflang($entry);
 
         return count($alternates) > 1 ? $alternates : [];
     }

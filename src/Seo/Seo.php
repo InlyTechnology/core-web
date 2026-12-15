@@ -4,6 +4,7 @@ namespace Inly\CoreWeb\Seo;
 
 use Illuminate\Support\Facades\Cache;
 use Inly\CoreWeb\Preview\Preview;
+use Inly\CoreWeb\Support\Alternates;
 use Inly\CoreWeb\Support\Values;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Contracts\Taxonomies\Term;
@@ -73,6 +74,21 @@ final class Seo
     public static function forgetTracker(): void
     {
         Cache::forget(self::TRACKER_CACHE_KEY.config('core-web.seo.global', 'seo'));
+    }
+
+    /**
+     * The hreflang links of an entry: its published localizations in its site's group (Alternates::published(), the
+     * language switcher's), less those noindexed. Never a site's home in place of a missing one.
+     *
+     * @return list<array{hreflang: string, href: string}>
+     */
+    public static function hreflang(Entry $entry): array
+    {
+        return Alternates::published($entry)
+            ->reject(fn (Entry $localization) => self::noindex($localization))
+            ->map(fn (Entry $localization) => ['hreflang' => str_replace('_', '-', (string) $localization->site()->locale()), 'href' => (string) $localization->absoluteUrl()])
+            ->values()
+            ->all();
     }
 
     /** The entry's or term's own noindex choice. */

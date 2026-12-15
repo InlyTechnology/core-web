@@ -122,9 +122,8 @@ final class SeoHead
     }
 
     /**
-     * The entry in each site it is published in, itself included, for hreflang: only when the global asks, the entry
-     * is its own canonical and the request is at its URL. Sites with an `identifier` attribute pair only with sites
-     * carrying the same one, as Peak SEO did.
+     * The entry in each site of its group it is published in, itself included, for hreflang: only when the global
+     * asks, the entry is its own canonical and the request is at its URL (docs/seo.md#the-head).
      *
      * @return list<array{hreflang: string, href: string}>
      */
@@ -138,16 +137,7 @@ final class SeoHead
             return [];
         }
 
-        $identifier = Site::current()->attribute('identifier');
-        $origin = $content->root();
-
-        return Site::all()
-            ->filter(fn ($site) => $site->attribute('identifier') === $identifier)
-            ->map(fn ($site) => $origin->in($site->handle()))
-            ->filter(fn ($entry) => $entry !== null && $entry->published() && $entry->url() !== null && ! Seo::noindex($entry))
-            ->map(fn (Entry $entry) => ['hreflang' => str_replace('_', '-', (string) $entry->site()->locale()), 'href' => (string) $entry->absoluteUrl()])
-            ->values()
-            ->all();
+        return Seo::hreflang($content);
     }
 
     private static function breadcrumbs(mixed $content): ?string
