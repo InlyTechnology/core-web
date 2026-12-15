@@ -2,6 +2,9 @@
 
 namespace Inly\CoreWeb\Tests\Feature;
 
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Http\Middleware\TrustProxies;
+use Inly\CoreWeb\Hosts\RedirectHostVariants;
 use Inly\CoreWeb\Tests\TestCase;
 use Statamic\Facades\Site;
 
@@ -60,6 +63,44 @@ class RedirectHostVariantsTest extends TestCase
 
         $this->get('https://brand.test/')->assertOk();
         $this->get('https://www.brand.test/')->assertOk();
+    }
+
+    public function test_it_runs_after_trust_proxies_so_a_forwarded_host_counts(): void
+    {
+        $global = $this->app->make(HttpKernel::class)->getGlobalMiddleware();
+        $this->assertGreaterThan(array_search(TrustProxies::class, $global, true), array_search(RedirectHostVariants::class, $global, true));
+
+        TrustProxies::at('*');
+
+        $this->get('http://shop.test/about', ['X-Forwarded-Host' => 'www.shop.test', 'X-Forwarded-Proto' => 'https'])
+            ->assertStatus(301)
+            ->assertRedirect('https://shop.test/about');
+    }
+
+    public function test_a_site_with_a_relative_url_names_no_host(): void
+    {
+        Site::setSites([
+            'main' => ['name' => 'Main', 'url' => '/', 'locale' => 'sv_SE'],
+            'shop' => ['name' => 'Shop', 'url' => 'https://shop.test/', 'locale' => 'sv_SE'],
+        ]);
+
+        $this->get('http://www.shop.test/x')->assertStatus(301)->assertRedirect('https://shop.test/x');
+        $this->get('http://main.test/x')->assertOk();
+    }
+
+    public function test_the_site_s_port_is_kept(): void
+    {
+        Site::setSites(['shop' => ['name' => 'Shop', 'url' => 'https://shop.test:8443/', 'locale' => 'sv_SE']]);
+
+        $this->get('http://www.shop.test/x?y=1')->assertStatus(301)->assertRedirect('https://shop.test:8443/x?y=1');
+    }
+
+    public function test_a_site_s_own_except_list_replaces_the_default(): void
+    {
+        config(['core-web.hosts.except' => ['feeds/*']]);
+
+        $this->get('http://www.shop.test/feeds/news')->assertOk();
+        $this->get('http://www.shop.test/api/core/objects')->assertStatus(301);
     }
 
     public function test_only_get_and_head_are_redirected(): void

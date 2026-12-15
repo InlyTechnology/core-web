@@ -571,9 +571,9 @@ class CoreWebServiceProvider extends ServiceProvider
             $this->commands([DoctorCommand::class]);
         }
 
-        // Global, so a variant host's request is redirected before the web group's session and the static cache (docs/domains.md#one-host-per-site).
+        // Global and appended: after TrustProxies, so a proxy's forwarded host counts, and before every route's middleware (docs/domains.md#one-host-per-site).
         if (filter_var(config('core-web.hosts.redirect_variants'), FILTER_VALIDATE_BOOLEAN)) {
-            $this->app->make(HttpKernel::class)->prependMiddleware(RedirectHostVariants::class);
+            $this->app->make(HttpKernel::class)->pushMiddleware(RedirectHostVariants::class);
         }
 
         // Whatever the switch: a site's own routes name the alias, and an unknown alias fails every request, refusals included.

@@ -66,7 +66,8 @@ final class RedirectHostVariants
     }
 
     /**
-     * Each site's host, lowercase, with the scheme, host and port its URL names.
+     * Each site's host, lowercase, with the scheme, host and port its URL names. A site with a relative URL names no
+     * host: its absolute URL is on whatever host was asked.
      *
      * @return array<string, string>
      */
@@ -75,7 +76,7 @@ final class RedirectHostVariants
         $origins = [];
 
         foreach (Site::all() as $site) {
-            $parts = parse_url((string) $site->absoluteUrl());
+            $parts = parse_url((string) $site->url());
 
             if (! isset($parts['scheme'], $parts['host'])) {
                 continue;

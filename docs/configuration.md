@@ -18,7 +18,7 @@ shares with the backoffice under the backoffice's own names:
 | `LARAVEL_CLOUD_DISK_CONFIG` | `media.bucket.cloud` | Set by Laravel Cloud, never by hand: its attached buckets, used when no key is set (see [On Laravel Cloud](media.md#on-laravel-cloud)) |
 | `CORE_PUBLIC_DISK` | `media.bucket.cloud_disk` | The Cloud disk the asset disks use on Laravel Cloud, when not `media` (the public bucket Core Cloud attaches to a website; see [On Laravel Cloud](media.md#on-laravel-cloud)) |
 | `CORE_CDN_BASE_URL` | `media.bucket.cdn_url` | Set by Core Cloud's CDN integration: the CDN in front of the Cloud bucket, the files' URL when the site commits no `media.bucket.url` (see [On Laravel Cloud](media.md#on-laravel-cloud)) |
-| `<SURFACE>_URL` / `CORE_DOMAIN_<SURFACE>` | — | Read by `CoreDomains::url()` in a site's own config: a site's URL, or the bare hostname Core Cloud sets for a domain added with that surface (see [Domains](domains.md#a-domain-per-site)) |
+| `SITE_URL_<SURFACE>` / `CORE_DOMAIN_<SURFACE>` | — | Read by `CoreDomains::url()` in a site's own config: a site's URL, or the bare hostname Core Cloud sets for a domain added with that surface (see [Domains](domains.md#a-domain-per-site)) |
 | `CORE_SNAPSHOT_STORE` | `snapshots.store_driver` | `file` (default) or `database`: what the `snapshots` store is (see [Where snapshots live](where-snapshots-live.md)) |
 
 `config/core-web.php`:

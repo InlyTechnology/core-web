@@ -15,12 +15,12 @@ final class CoreDomains
     /** The base URL of the site Core Cloud knows as `$surface`, without a trailing slash; null when nothing names one. */
     public static function url(string $surface, ?string $fallback = null): ?string
     {
-        if (preg_match('/^[a-z][a-z0-9_]*$/i', $surface) !== 1) {
-            throw new InvalidArgumentException("A Core Cloud surface is letters, digits and underscores, starting with a letter; [{$surface}] is not.");
+        if (preg_match('/^[a-z][a-z0-9_]{0,31}$/', $surface) !== 1) {
+            throw new InvalidArgumentException("A Core Cloud surface is up to 32 lowercase letters, digits and underscores, starting with a letter; [{$surface}] is not.");
         }
 
         $name = strtoupper($surface);
-        $url = self::env("{$name}_URL");
+        $url = self::env("SITE_URL_{$name}");
 
         if ($url === null && ($host = self::env("CORE_DOMAIN_{$name}")) !== null) {
             $url = 'https://'.$host;

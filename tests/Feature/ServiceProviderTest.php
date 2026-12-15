@@ -4,8 +4,10 @@ namespace Inly\CoreWeb\Tests\Feature;
 
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Inly\CoreWeb\Hosts\RedirectHostVariants;
 use Inly\CoreWeb\Snapshots\Snapshot;
 use Inly\CoreWeb\Snapshots\SnapshotStore;
 use Inly\CoreWeb\Snapshots\UncacheableWhileDegraded;
@@ -25,6 +27,11 @@ class ServiceProviderTest extends TestCase
         $this->assertSame('15 3 * * *', $events->first()->expression);
         $this->assertTrue($events->first()->withoutOverlapping);
         $this->assertTrue($events->first()->runInBackground);
+    }
+
+    public function test_the_host_variant_redirect_is_not_registered_while_it_is_off(): void
+    {
+        $this->assertFalse($this->app->make(HttpKernel::class)->hasMiddleware(RedirectHostVariants::class));
     }
 
     public function test_the_degraded_guard_runs_inside_statamic_s_static_cache(): void
