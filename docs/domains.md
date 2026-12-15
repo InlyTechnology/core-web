@@ -101,8 +101,7 @@ redirects only:
 
 - for `GET` and `HEAD`;
 - on a host no site names whose `www.` (or, on a `www.` host, bare) variant
-  a site's `http` or `https` URL names (a relative URL, such as `/`, names
-  none), so the host it redirects to is never redirected again,
+  a site's URL names (a relative URL, such as `/`, names none), so the host it redirects to is never redirected again,
   and two sites on `shop.example` and `www.shop.example` each keep their
   own;
 - outside the control panel, Statamic's action routes (`/!/`) and the paths

@@ -111,13 +111,6 @@ class RedirectHostVariantsTest extends TestCase
         $this->get('http://www.shop.test/api/core/objects')->assertStatus(301);
     }
 
-    public function test_a_site_whose_url_has_no_web_scheme_names_no_host(): void
-    {
-        Site::setSites(['shop' => ['name' => 'Shop', 'url' => '//shop.test/', 'locale' => 'sv_SE']]);
-
-        $this->get('http://www.shop.test/x')->assertOk();
-    }
-
     public function test_only_get_and_head_are_redirected(): void
     {
         $this->post('http://www.shop.test/form')->assertOk();

@@ -128,8 +128,8 @@ step that writes it, or the web server serves that file instead.
 `sitemap_collection_taxonomies`, without what is noindexed, with
 `sitemap_change_frequency` and `sitemap_priority` per entry and, on a
 multisite, an entry's hreflang alternates when it has more than one: its
-localizations `Seo::hreflang()` picks (published, not noindexed); neither
-`hreflang_auto` nor the entry's canonical is read. `/sitemaps.xml` indexes every site's sitemap and
+localizations the [head's hreflang](#the-head) links; neither `hreflang_auto` nor
+the entry's canonical is read. `/sitemaps.xml` indexes every site's sitemap and
 the [snapshot sitemaps](sitemaps.md). `use_sitemap` off answers 404. The
 list is cached (`seo.sitemap.cache_minutes`, an hour) until an entry, term,
 collection, tree or global is saved. A scheduled entry saves nothing when its
