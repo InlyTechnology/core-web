@@ -6,7 +6,7 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
-## Unreleased
+## v0.52.0
 
 - **`hosts.redirect_variants`** (off by default) answers a request on the
   `www` or bare variant of a site's host with a 301 to that host, keeping
