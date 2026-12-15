@@ -8,6 +8,9 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **`/favicon.ico` answers with the icon of the site at the address asked**,
+  where every domain got the default site's: on an install with a site per
+  domain, each domain now shows its own. See `docs/favicons.md#what-it-serves`.
 - **A site rule: pictures say which sizes they need.** Site-ci's gate fails
   an `<x-core-img>` or `<x-core-media>` in `resources/views` that has
   neither `widths` nor `width`: under a CDN origin such a picture has no
