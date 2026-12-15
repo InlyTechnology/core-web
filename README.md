@@ -77,6 +77,7 @@ One page per feature, in [`docs/`](docs):
 - [Content push](docs/content-push.md)
 - [Mail sender](docs/mail-sender.md)
 - [Laravel Cloud](docs/laravel-cloud.md)
+- [Domains](docs/domains.md)
 - [Cookie consent](docs/cookie-consent.md)
 - [SEO](docs/seo.md)
 - [Favicons](docs/favicons.md)

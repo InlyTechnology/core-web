@@ -8,6 +8,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **`CoreDomains::url($surface, $fallback)`** gives a site's base URL in a
+  config file `resources/sites.yaml` reads: `<SURFACE>_URL`, else the domain
+  Core Cloud adds as `CORE_DOMAIN_<SURFACE>`, else the fallback. See
+  `docs/domains.md#a-domain-per-site`.
 - **`Alternates::for($page)`** lists, for a language switcher, every site in
   the current site's group with the page's URL in each, or that site's home
   where it has no published translation. hreflang in the head and the

@@ -72,6 +72,9 @@ The site does its half once:
   environment, since the feature turns Pro on, and keeps `revisions: false` on
   its collections. Revisions need Pro, so they are off with it unless
   `STATAMIC_REVISIONS_ENABLED` says otherwise.
+- An install with a site per domain reads each site's domain with
+  `CoreDomains::url()`, which takes the domains Core Cloud adds as
+  `CORE_DOMAIN_<SURFACE>` (see [Domains](domains.md#a-domain-per-site)).
 - Cloud fills `APP_NAME` with the application's slug, which Statamic shows
   above the CP login; set it to the site's name.
 - Mail: commit the site's `mail.from.local_part` ([Mail sender](mail-sender.md))
