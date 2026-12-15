@@ -2,6 +2,8 @@
 
 namespace Inly\CoreWeb\Tests\Feature;
 
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Inly\CoreWeb\Seo\Seo;
 use Inly\CoreWeb\Support\Alternates;
 use Inly\CoreWeb\Tests\TestCase;
@@ -118,6 +120,38 @@ class AlternatesTest extends TestCase
 
         $this->assertSame([['hreflang' => 'sv-SE', 'href' => 'http://one.test/om-oss']], Seo::hreflang(Entry::find('about')));
         $this->assertTrue(Alternates::for(Entry::find('about'))[1]['localized']);
+    }
+
+    public function test_a_translation_its_dates_keep_private_is_not_a_version(): void
+    {
+        Collection::make('news')->sites(['one', 'one_en'])->routes('/news/{slug}')->dated(true)->futureDateBehavior('private')->save();
+        $news = Entry::make()->id('news')->collection('news')->locale('one')->slug('nyhet')->date('2026-01-01');
+        $news->save();
+        $news->makeLocalization('one_en')->id('news-en')->slug('news')->date(now()->addWeek()->format('Y-m-d'))->save();
+
+        $this->assertSame([true, false], array_column(Alternates::for(Entry::find('news')), 'localized'));
+        $this->assertSame(['http://one.test/news/nyhet'], array_column(Seo::hreflang(Entry::find('news')), 'href'));
+    }
+
+    public function test_the_head_links_hreflang_only_at_the_entry_s_own_url(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        $set = GlobalSet::make('seo')->title('SEO')->sites(['one' => null, 'one_en' => null, 'two' => null, 'two_en' => null]);
+        $set->save();
+        $set->in('one')->data(['hreflang_auto' => true])->save();
+        $head = fn () => Blade::render('<x-core-web::seo.head :page="$page" />', ['page' => Entry::find('about')]);
+
+        $this->app['url']->setRequest(Request::create('http://one.test/om-oss'));
+        $html = $head();
+
+        $this->assertStringContainsString('<link rel="alternate" hreflang="sv-SE" href="http://one.test/om-oss">', $html);
+        $this->assertStringContainsString('<link rel="alternate" hreflang="en-GB" href="http://one.test/en/about-us">', $html);
+
+        $this->app['url']->setRequest(Request::create('http://one.test/om-oss?page=2'));
+        $this->assertStringContainsString('hreflang="en-GB"', $head());
+
+        $this->app['url']->setRequest(Request::create('http://one.test/somewhere-else'));
+        $this->assertStringNotContainsString('hreflang', $head());
     }
 
     public function test_the_sitemap_lists_the_alternates_of_the_entry_s_group(): void

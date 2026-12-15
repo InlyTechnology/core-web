@@ -63,8 +63,8 @@ final class Alternates
     }
 
     /**
-     * The entry in each site of its own site's group where it is published and has a URL, itself included, keyed by
-     * site handle.
+     * The entry in each site of its own site's group where its status is published (not a draft, nor scheduled or
+     * expired where its collection's dates make it private) and it has a URL, itself included, keyed by site handle.
      *
      * @return Collection<string, Entry>
      */
@@ -74,7 +74,7 @@ final class Alternates
 
         return self::sites($entry->site())
             ->mapWithKeys(fn (Site $site) => [(string) $site->handle() => $origin->in($site->handle())])
-            ->filter(fn ($localization) => $localization instanceof Entry && $localization->published() && $localization->url() !== null);
+            ->filter(fn ($localization) => $localization instanceof Entry && $localization->status() === 'published' && $localization->url() !== null);
     }
 
     /** A structure page is its entry; anything else that is not an entry (a term, a route's own page) has none. */

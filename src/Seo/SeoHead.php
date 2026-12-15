@@ -122,8 +122,7 @@ final class SeoHead
     }
 
     /**
-     * The entry in each site of its group it is published in, itself included, for hreflang: only when the global
-     * asks, the entry is its own canonical and the request is at its URL (docs/seo.md#the-head).
+     * The head's hreflang links, when it has any (docs/seo.md#the-head).
      *
      * @return list<array{hreflang: string, href: string}>
      */

@@ -14,7 +14,6 @@ never global functions; a site that wants a short name wraps one in its own
 | `Assets::mimeType($asset)` / `Assets::size($asset)` | The same guard; null when unknown. |
 | `Links::url($v, $suffix)` | Any link shape (a `link` field, the Entry or Asset it unwraps to, a URL string) as a URL, with an editor's `?query` or `#anchor` suffix applied. |
 | `Links::withSuffix($url, $suffix)` | Only the suffix: `filter=x`, `?filter=x` and `&filter=x` join the query string, `#section` sets the fragment. |
-
 | `Alternates::for($page)` | A language switcher's links: see [Language versions](#language-versions). |
 
 All live in `Inly\CoreWeb\Support`. Where Statamic has its own way, use it
@@ -55,7 +54,7 @@ structure page; left out, the cascade's page is read. Each item is an array:
 | Key | Value |
 |---|---|
 | `handle`, `name`, `lang`, `locale` | The site's |
-| `url` | The page's absolute URL in that site, where it has a localization that is published and has a URL; else that site's home |
+| `url` | The page's absolute URL in that site, where it has a localization whose status is published (not a draft, nor scheduled or expired where its collection keeps those private) and that has a URL; else that site's home |
 | `localized` | Whether `url` is the page (`false`: the site's home) |
 | `current` | Whether it is the current site |
 

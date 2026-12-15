@@ -58,10 +58,10 @@ component is passed wins over the entry's fields.
   global's `og_image`. With the `media` feature it is cropped on the CDN to
   `social.image`, around the focal point; without it the original file is
   linked as it is, so keep social images small.
-- **hreflang** (`hreflang_auto`): the entry in each site of its
-  [group](statamic-helpers.md#language-versions) where it is published and
-  not noindexed, the same localizations a language switcher built on
-  `Alternates::for()` links.
+- **hreflang** (`hreflang_auto`, on an entry that is its own canonical,
+  requested at its URL): each localization `Alternates::for()` would link
+  in the entry's [group](statamic-helpers.md#language-versions), less the
+  noindexed ones; a site without one gets no link, never its home.
 - **JSON-LD**: the entry's `schema_jsonld`, and a `BreadcrumbList` when
   `breadcrumbs` is on. The site's Organization schema stays in its layout.
 
@@ -127,8 +127,8 @@ step that writes it, or the web server serves that file instead.
 `sitemap_collections` and the terms of `sitemap_taxonomies` and
 `sitemap_collection_taxonomies`, without what is noindexed, with
 `sitemap_change_frequency` and `sitemap_priority` per entry and, on a
-multisite, the same hreflang alternates as the head when an entry has more
-than one. `/sitemaps.xml` indexes every site's sitemap and
+multisite, an entry's hreflang alternates, chosen as the head's are, when it
+has more than one, whatever `hreflang_auto` says. `/sitemaps.xml` indexes every site's sitemap and
 the [snapshot sitemaps](sitemaps.md). `use_sitemap` off answers 404. The
 list is cached (`seo.sitemap.cache_minutes`, an hour) until an entry, term,
 collection, tree or global is saved. A scheduled entry saves nothing when its
