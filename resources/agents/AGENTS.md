@@ -210,6 +210,12 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - Override the fieldset (`resources/fieldsets/vendor/core-web/button.yaml`) only for a field config cannot
   express; the override then owns every field.
 
+## Domains
+
+- **A site on a domain of its own reads it with `Inly\CoreWeb\Cloud\CoreDomains::url()`** in a config file
+  `resources/sites.yaml` names, and a host's `www` or bare variant is redirected by `hosts.redirect_variants`:
+  never a domain helper or a variant-redirect middleware of the site's own (`docs/domains.md`).
+
 ## Statamic helpers
 
 - **Normalise a field's shape with `Inly\CoreWeb\Support\Values`**, an asset's meta with `Assets`, a link with

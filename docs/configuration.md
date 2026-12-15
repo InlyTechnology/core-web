@@ -42,6 +42,9 @@ shares with the backoffice under the backoffice's own names:
 | `snapshots.uncacheable_while_degraded` | `true` | Push `UncacheableWhileDegraded` onto `statamic.web` |
 | `sitemaps.enabled` / `sitemaps.name` | `true` / `core.sitemap` | Register `/sitemap-core-{type}.xml` |
 | `sitemaps.middleware` | `['web', StaticCache::class]` | Statically cached like the site's pages |
+| `hosts.redirect_variants` | `false` | 301 a `GET` or `HEAD` request on the `www` or bare variant of a site's host to that host (see [Domains](domains.md#one-host-per-site)) |
+| `hosts.environments` | `null` | Where it runs; `null` is every environment but `local` and `testing` |
+| `hosts.except` | `['api/*']` | Paths it leaves alone, besides the control panel and Statamic's action routes; the site's list replaces it whole |
 | `features.chat` | `false` | Switch on the chat relay (see [Chat](chat.md)) |
 | `chat.agents` | `[]` | Core agent key (a lowercase slug) => the site's `ChatContext` class, or `null` for an agent that takes no context. Any other agent is a 404 |
 | `chat.path` | `api/app/chat` | Core's stock chat route |

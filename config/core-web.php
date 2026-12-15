@@ -1168,6 +1168,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Hosts
+    |--------------------------------------------------------------------------
+    |
+    | redirect_variants: 301 a GET or HEAD request on the www or bare variant
+    | of a site's host to that host (docs/domains.md#one-host-per-site).
+    | `environments` lists where it runs; null is every one but local and
+    | testing. `except` is paths it leaves alone besides the control panel
+    | and Statamic's action routes.
+    |
+    */
+
+    'hosts' => [
+        'redirect_variants' => false,
+        'environments' => null,
+        'except' => ['api/*'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Icons
     |--------------------------------------------------------------------------
     |

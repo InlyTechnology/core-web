@@ -8,6 +8,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **`hosts.redirect_variants`** (off by default) answers a request on the
+  `www` or bare variant of a site's host with a 301 to that host, keeping
+  the path and query: a domain Core Cloud adds to an environment has no
+  `www` redirect of its own. See `docs/domains.md#one-host-per-site`.
 - **`CoreDomains::url($surface, $fallback)`** gives a site's base URL in a
   config file `resources/sites.yaml` reads: `<SURFACE>_URL`, else the domain
   Core Cloud adds as `CORE_DOMAIN_<SURFACE>`, else the fallback. See
