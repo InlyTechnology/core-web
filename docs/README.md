@@ -30,6 +30,7 @@ One page per feature. Start with the [README](../README.md) for what the package
 - [Content push](content-push.md)
 - [Mail sender](mail-sender.md)
 - [Laravel Cloud](laravel-cloud.md)
+- [Domains](domains.md)
 - [Cookie consent](cookie-consent.md)
 - [SEO](seo.md)
 - [Favicons](favicons.md)

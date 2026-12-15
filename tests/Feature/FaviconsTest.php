@@ -126,6 +126,19 @@ class FaviconsTest extends TestCase
         $this->get('/favicon.ico')->assertRedirect(self::CDN.'/icon.png?width=32&height=32&fit=cover&format=png');
     }
 
+    public function test_favicon_ico_is_the_icon_of_the_site_on_the_host_asked(): void
+    {
+        $set = GlobalSet::make('favicons')->title('Favicons')->sites(['default' => null, 'other' => null]);
+        $set->save();
+        $set->in('default')->data(['favicon' => 'icon.png'])->save();
+        $set->in('other')->data(['favicon' => 'icon-dark.png'])->save();
+
+        $this->get('http://other.test/favicon.ico')->assertRedirect(self::CDN.'/icon-dark.png?width=32&height=32&fit=cover&format=png');
+        $this->get('http://default.test/favicon.ico')->assertRedirect(self::CDN.'/icon.png?width=32&height=32&fit=cover&format=png');
+        // A host no site names gets the default site's.
+        $this->get('http://elsewhere.test/favicon.ico')->assertRedirect(self::CDN.'/icon.png?width=32&height=32&fit=cover&format=png');
+    }
+
     public function test_favicon_ico_is_not_found_without_an_icon(): void
     {
         $this->get('/favicon.ico')->assertNotFound();

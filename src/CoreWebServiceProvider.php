@@ -73,6 +73,7 @@ use Inly\CoreWeb\Drafts\StatamicContentSchema;
 use Inly\CoreWeb\Drafts\StoredValues;
 use Inly\CoreWeb\Favicons\CpFavicon;
 use Inly\CoreWeb\Forms\CoreForms;
+use Inly\CoreWeb\Hosts\RedirectHostVariants;
 use Inly\CoreWeb\Live\CoreLive;
 use Inly\CoreWeb\Mail\MailSender;
 use Inly\CoreWeb\Media\CheckMediaCommand;
@@ -267,6 +268,11 @@ class CoreWebServiceProvider extends ServiceProvider
 
             if (! $merged && self::enabled('buttons')) {
                 $this->mergeGroupDefaults('buttons', ['variants', 'link_types', 'core_links']);
+            }
+
+            // A site that sets only `redirect_variants` keeps the other keys' defaults.
+            if (! $merged) {
+                $this->mergeGroupDefaults('hosts', ['except']);
             }
 
             if (! $merged && self::enabled('search')) {
@@ -563,6 +569,11 @@ class CoreWebServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole() && collect(array_keys((array) config('core-web.features')))->contains(fn (string $feature): bool => self::enabled($feature))) {
             $this->commands([DoctorCommand::class]);
+        }
+
+        // Global and appended: after TrustProxies, so a proxy's forwarded host counts, and before every route's middleware (docs/domains.md#one-host-per-site).
+        if (filter_var(config('core-web.hosts.redirect_variants'), FILTER_VALIDATE_BOOLEAN)) {
+            $this->app->make(HttpKernel::class)->pushMiddleware(RedirectHostVariants::class);
         }
 
         // Whatever the switch: a site's own routes name the alias, and an unknown alias fails every request, refusals included.

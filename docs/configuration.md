@@ -18,6 +18,7 @@ shares with the backoffice under the backoffice's own names:
 | `LARAVEL_CLOUD_DISK_CONFIG` | `media.bucket.cloud` | Set by Laravel Cloud, never by hand: its attached buckets, used when no key is set (see [On Laravel Cloud](media.md#on-laravel-cloud)) |
 | `CORE_PUBLIC_DISK` | `media.bucket.cloud_disk` | The Cloud disk the asset disks use on Laravel Cloud, when not `media` (the public bucket Core Cloud attaches to a website; see [On Laravel Cloud](media.md#on-laravel-cloud)) |
 | `CORE_CDN_BASE_URL` | `media.bucket.cdn_url` | Set by Core Cloud's CDN integration: the CDN in front of the Cloud bucket, the files' URL when the site commits no `media.bucket.url` (see [On Laravel Cloud](media.md#on-laravel-cloud)) |
+| `SITE_URL_<SURFACE>` / `CORE_DOMAIN_<SURFACE>` | — | Read by `CoreDomains::url()` in a site's own config: a site's URL, or the bare hostname Core Cloud sets for a domain added with that surface (see [Domains](domains.md#a-domain-per-site)) |
 | `CORE_SNAPSHOT_STORE` | `snapshots.store_driver` | `file` (default) or `database`: what the `snapshots` store is (see [Where snapshots live](where-snapshots-live.md)) |
 
 `config/core-web.php`:
@@ -41,6 +42,9 @@ shares with the backoffice under the backoffice's own names:
 | `snapshots.uncacheable_while_degraded` | `true` | Push `UncacheableWhileDegraded` onto `statamic.web` |
 | `sitemaps.enabled` / `sitemaps.name` | `true` / `core.sitemap` | Register `/sitemap-core-{type}.xml` |
 | `sitemaps.middleware` | `['web', StaticCache::class]` | Statically cached like the site's pages |
+| `hosts.redirect_variants` | `false` | 301 a `GET` or `HEAD` request on the `www` or bare variant of a site's host to that host (see [Domains](domains.md#one-host-per-site)) |
+| `hosts.environments` | `null` | Where it runs; `null` is every environment but `local` and `testing` |
+| `hosts.except` | `['api/*']` | Paths it leaves alone, besides the control panel and Statamic's action routes; the site's list replaces it whole |
 | `features.chat` | `false` | Switch on the chat relay (see [Chat](chat.md)) |
 | `chat.agents` | `[]` | Core agent key (a lowercase slug) => the site's `ChatContext` class, or `null` for an agent that takes no context. Any other agent is a 404 |
 | `chat.path` | `api/app/chat` | Core's stock chat route |

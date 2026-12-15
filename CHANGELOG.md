@@ -8,6 +8,22 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **`hosts.redirect_variants`** (off by default) answers a request on the
+  `www` or bare variant of a site's host with a 301 to that host, keeping
+  the path and query: a domain Core Cloud adds to an environment has no
+  `www` redirect of its own. See `docs/domains.md#one-host-per-site`.
+- **`CoreDomains::url($surface, $fallback)`** gives a site's base URL in a
+  config file `resources/sites.yaml` reads: `SITE_URL_<SURFACE>`, else the domain
+  Core Cloud adds as `CORE_DOMAIN_<SURFACE>`, else the fallback. See
+  `docs/domains.md#a-domain-per-site`.
+- **`Alternates::for($page)`** lists, for a language switcher, every site in
+  the current site's group with the page's URL in each, or that site's home
+  where it has no published translation. The head's and the sitemap's
+  hreflang links are picked from the same localizations. See
+  `docs/statamic-helpers.md#language-versions`.
+- **`/favicon.ico` answers with the icon of the site at the address asked**,
+  where every domain got the default site's: on an install with a site per
+  domain, each domain now shows its own. See `docs/favicons.md#what-it-serves`.
 - **A site rule: pictures say which sizes they need.** Site-ci's gate fails
   an `<x-core-img>` or `<x-core-media>` in `resources/views` that has
   neither `widths` nor `width`: under a CDN origin such a picture has no

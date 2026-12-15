@@ -22,10 +22,13 @@ final class FaviconController
             ->setCache(['public' => true, 'max_age' => 3600]);
     }
 
-    /** Browsers and crawlers ask for /favicon.ico whatever the head says; a redirect to the tab PNG answers them. */
+    /**
+     * Browsers and crawlers ask for /favicon.ico whatever the head says; a redirect to the tab PNG answers them, the
+     * icon of the site at the address asked (docs/favicons.md).
+     */
     public function ico(): RedirectResponse
     {
-        $url = Favicons::png(Favicons::TAB, Site::default()->handle());
+        $url = Favicons::png(Favicons::TAB, Site::current()->handle());
 
         if ($url === null) {
             throw new NotFoundHttpException;

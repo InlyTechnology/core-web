@@ -46,8 +46,10 @@ and Apple's touch icon, the manifest and `/favicon.ico` need PNGs. With an SVG a
 - **`/site.webmanifest`**, and `/{path}/site.webmanifest` for a site under a path of a shared host: the site's
   name (the `seo` global's `site_name` when `seo` is on, else `app.name`), `standalone`, the theme colour and the
   192 and 512 px icons.
-- **`/favicon.ico`**: a redirect to the default site's 32 px PNG, for the browsers and crawlers that ask for it
-  whatever the head says. A real `public/favicon.ico` is served before the route is reached: delete it.
+- **`/favicon.ico`**: a redirect to the 32 px PNG of the site at the address asked (Statamic's lookup by URL, so
+  on an install with a site per domain each domain answers with its own icon), or of the default site when no
+  site's URL matches, for the browsers and crawlers that ask for it whatever the head says. A real
+  `public/favicon.ico` is served before the route is reached: delete it.
 
 The routes are registered before the site's own, so a site with this feature on has no `/site.webmanifest` or
 `/favicon.ico` route of its own.

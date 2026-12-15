@@ -210,10 +210,19 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - Override the fieldset (`resources/fieldsets/vendor/core-web/button.yaml`) only for a field config cannot
   express; the override then owns every field.
 
+## Domains
+
+- **A site on a domain of its own reads it with `Inly\CoreWeb\Cloud\CoreDomains::url()`** in a config file
+  `resources/sites.yaml` names, and a host's `www` or bare variant is redirected by `hosts.redirect_variants`:
+  never a domain helper or a variant-redirect middleware of the site's own (`docs/domains.md`).
+
 ## Statamic helpers
 
 - **Normalise a field's shape with `Inly\CoreWeb\Support\Values`**, an asset's meta with `Assets`, a link with
   `Links` (`docs/statamic-helpers.md`), never a copy of them in the site; a site's short global helper only wraps one.
+- **A language switcher links `Inly\CoreWeb\Support\Alternates::for($page)`**, never a loop over `Site::all()` of
+  the site's own; sites that are versions of one another share an `identifier` attribute in `resources/sites.yaml`
+  (`docs/statamic-helpers.md#language-versions`).
 - **Native Statamic first**: a tag, a modifier or the object's own method (`mount_url`, `->url()`, a global by its
   handle in a view) before a helper, and a new helper only where Statamic has no single call for it.
 - **An icon is a name typed in** (`car`), drawn by the site's own icon library or font. `icons.reference` links the
