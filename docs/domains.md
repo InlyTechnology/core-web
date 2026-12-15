@@ -69,9 +69,8 @@ Every hostname pointed at the app reaches the same install, so
 `www.shop.example` serves pages as well as `shop.example` does. Statamic
 takes the default site as the current one on a host no site's URL names, so
 on an install with a site per domain the variant shows the default site's
-pages, and the
-static cache keys each page by its full URL, host included, so the variant
-caches a second copy of every page it serves. Core Cloud's Go live can
+pages; and the static cache keys each page by its full URL, host included,
+so the variant caches a second copy of every page it serves. Core Cloud's Go live can
 redirect the main domain's `www` variant, but a domain added to the
 environment afterwards gets no such option.
 
