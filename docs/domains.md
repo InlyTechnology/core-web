@@ -34,7 +34,7 @@ use Inly\CoreWeb\Cloud\CoreDomains;
 
 return [
     'main' => CoreDomains::url('main', env('APP_URL')),
-    'shop' => CoreDomains::url('shop', env('APP_URL').'/shop'),
+    'shop' => CoreDomains::url('shop', rtrim((string) env('APP_URL'), '/').'/shop'),
 ];
 ```
 
@@ -78,10 +78,10 @@ on an install with a site per domain the variant shows the default site's
 pages; and the `half` strategy's cache keys each page by its full URL, host
 included, so the variant caches a second copy of every page it serves. Core
 Cloud's Go live can redirect the main domain's `www` variant, but a domain
-added to the environment afterwards gets no such option. A variant reaches
-the app only once it is a domain of the environment too: add it on the
-site's surface after the site's own host, since the first domain added to a
-surface is the one its variable names.
+added to the environment afterwards gets no such option. On Core Cloud, add
+the variant to the environment on the site's surface after the site's own
+host: the first domain added to a surface is the one `CORE_DOMAIN_<SURFACE>`
+names.
 
 `hosts.redirect_variants` answers a request on the `www` or bare variant of
 a site's host with a `301` to that host, keeping the path and the query
@@ -101,8 +101,8 @@ redirects only:
 
 - for `GET` and `HEAD`;
 - on a host no site names whose `www.` (or, on a `www.` host, bare) variant
-  a site's absolute URL names (a site with a relative URL, such as `/`,
-  names no host), so the host it redirects to is never redirected again,
+  a site's `http` or `https` URL names (a relative URL, such as `/`, names
+  none), so the host it redirects to is never redirected again,
   and two sites on `shop.example` and `www.shop.example` each keep their
   own;
 - outside the control panel, Statamic's action routes (`/!/`) and the paths
@@ -115,8 +115,8 @@ The redirect goes to the scheme, host and port of the site's URL, so it also
 moves a variant asked over `http` to `https` where the site's URL says so.
 
 A site's URL must be the host any redirect in front of the app keeps. Go
-live's `www` choice *The domain redirects to www* sends the bare host to
-`www` while `APP_URL` stays the bare host, and with this switch on each
-redirect sends the browser back to the other, so give such a site its `www`
-URL (`SITE_URL_<SURFACE>`) or keep Go live's default, *www redirects to the
+live points `APP_URL` at the hostname it is given; *The domain redirects to
+www* then sends that host to `www`, and with this switch on each redirect
+sends the browser back to the other. Give such a site its `www` URL
+(`SITE_URL_<SURFACE>`), or keep Go live's default, *www redirects to the
 domain*.

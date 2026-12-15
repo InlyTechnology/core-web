@@ -69,7 +69,5 @@ home.
 
 `Alternates::sites()` is the group itself, and `Alternates::published($entry)`
 the entry's localizations `url` links, keyed by site handle. The `seo`
-feature's [hreflang links](seo.md#the-head) are those localizations less the
-noindexed ones, so a switcher and hreflang always agree on which pages are
-versions of one another; hreflang never links a site's home in place of a
-missing translation.
+feature's hreflang links are picked from them: see
+[the head](seo.md#the-head).
