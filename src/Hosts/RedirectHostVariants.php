@@ -66,8 +66,8 @@ final class RedirectHostVariants
     }
 
     /**
-     * Each site's host, lowercase, with the scheme, host and port its URL names. A site with a relative URL names no
-     * host: its absolute URL is on whatever host was asked.
+     * Each site's host, lowercase, with the scheme, host and port its URL names. Only an `http` or `https` URL names a
+     * host (docs/domains.md#one-host-per-site).
      *
      * @return array<string, string>
      */
@@ -78,7 +78,7 @@ final class RedirectHostVariants
         foreach (Site::all() as $site) {
             $parts = parse_url((string) $site->url());
 
-            if (! isset($parts['scheme'], $parts['host'])) {
+            if (! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || ! isset($parts['host'])) {
                 continue;
             }
 

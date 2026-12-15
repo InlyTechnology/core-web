@@ -65,6 +65,7 @@ class CoreDomainsTest extends TestCase
         yield 'upper case' => ['Shop'];
         yield 'a leading digit' => ['1shop'];
         yield 'over 32 characters' => [str_repeat('s', 33)];
+        yield 'a trailing newline' => ["shop\n"];
     }
 
     #[DataProvider('surfacesCoreCloudCouldNotName')]

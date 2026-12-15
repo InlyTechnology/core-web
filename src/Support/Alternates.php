@@ -63,8 +63,8 @@ final class Alternates
     }
 
     /**
-     * The entry in each site of its own site's group where its status is published (not a draft, nor scheduled or
-     * expired where its collection's dates make it private) and it has a URL, itself included, keyed by site handle.
+     * The entry in each site of its own site's group whose status is published and that has a URL, itself included,
+     * keyed by site handle (docs/statamic-helpers.md#language-versions).
      *
      * @return Collection<string, Entry>
      */

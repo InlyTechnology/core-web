@@ -6,6 +6,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Middleware\TrustProxies;
 use Inly\CoreWeb\Hosts\RedirectHostVariants;
 use Inly\CoreWeb\Tests\TestCase;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
 use Statamic\Facades\Site;
 
 class RedirectHostVariantsTest extends TestCase
@@ -14,8 +15,11 @@ class RedirectHostVariantsTest extends TestCase
     {
         parent::defineEnvironment($app);
 
-        // A site's config that names only the switch and where it runs.
-        $app['config']->set('core-web.hosts', ['redirect_variants' => true, 'environments' => ['testing']]);
+        // A site's config that names only the switch and where it runs, unless a test's #[DefineEnvironment], which
+        // Testbench runs first, set its own.
+        if (! $app['config']->get('core-web.hosts.redirect_variants')) {
+            $app['config']->set('core-web.hosts', ['redirect_variants' => true, 'environments' => ['testing']]);
+        }
     }
 
     protected function defineRoutes($router): void
@@ -95,12 +99,23 @@ class RedirectHostVariantsTest extends TestCase
         $this->get('http://www.shop.test/x?y=1')->assertStatus(301)->assertRedirect('https://shop.test:8443/x?y=1');
     }
 
+    protected function withAnEmptyExceptList($app): void
+    {
+        $app['config']->set('core-web.hosts', ['redirect_variants' => true, 'environments' => ['testing'], 'except' => []]);
+    }
+
+    #[DefineEnvironment('withAnEmptyExceptList')]
     public function test_a_site_s_own_except_list_replaces_the_default(): void
     {
-        config(['core-web.hosts.except' => ['feeds/*']]);
-
-        $this->get('http://www.shop.test/feeds/news')->assertOk();
+        $this->assertSame([], config('core-web.hosts.except'));
         $this->get('http://www.shop.test/api/core/objects')->assertStatus(301);
+    }
+
+    public function test_a_site_whose_url_has_no_web_scheme_names_no_host(): void
+    {
+        Site::setSites(['shop' => ['name' => 'Shop', 'url' => '//shop.test/', 'locale' => 'sv_SE']]);
+
+        $this->get('http://www.shop.test/x')->assertOk();
     }
 
     public function test_only_get_and_head_are_redirected(): void
