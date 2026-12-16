@@ -52,8 +52,10 @@ Where users live in the database (on Laravel Cloud), the `users` table needs
 a column for each key staff sign-in stores on an account:
 `core_web_staff_sub` and `core_web_staff_signed_in_at`. The feature brings a
 migration that adds them, run by the site's own `php artisan migrate` (the
-Cloud deploy's included): it adds only the columns the CP guard's users table
-lacks, and does nothing where there is no such table yet.
+Cloud deploy's included): it adds only the columns the table of the CP
+guard's user model lacks, whenever that table exists. It does nothing where
+there is no such table yet, so a site that creates `users` in a migration
+dated after it adds the two columns there itself.
 
 On Solo the one account is the client's, so whatever a staff session saves
 is saved as that account, and the sign-in skips that account's own two-step

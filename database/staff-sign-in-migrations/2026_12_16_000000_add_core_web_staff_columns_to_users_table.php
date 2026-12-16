@@ -5,9 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Inly\CoreWeb\StaffSignIn\StaffAccounts;
 
 /**
- * The columns staff sign-in stores on an account, for users kept in the database (Statamic's eloquent users write each
- * data key as a column). Loaded while `features.staff_sign_in` is on; it adds only the columns the CP's users table
- * lacks, and nothing where there is no such table yet.
+ * The columns staff sign-in stores on an account, which Statamic's eloquent users write as columns. Loaded while
+ * `features.staff_sign_in` is on, it adds to the table of the CP guard's user model, whenever that table exists, only
+ * the columns it lacks: on a site whose users are files the two columns sit unused.
  */
 return new class extends Migration
 {
@@ -25,7 +25,7 @@ return new class extends Migration
 
         $schema->table($table, function (Blueprint $blueprint) use ($missing): void {
             if ($missing(StaffAccounts::MARKER)) {
-                $blueprint->string(StaffAccounts::MARKER)->nullable()->index();
+                $blueprint->string(StaffAccounts::MARKER)->nullable();
             }
 
             if ($missing(StaffAccounts::SIGNED_IN_AT)) {

@@ -52,6 +52,38 @@ class StaffSignInMigrationTest extends TestCase
         $this->assertFalse(Schema::hasColumn('users', StaffAccounts::SIGNED_IN_AT));
     }
 
+    public function test_it_adds_both_columns_to_a_bare_users_table_and_removes_them_again(): void
+    {
+        Schema::create('users', function (Blueprint $blueprint): void {
+            $blueprint->uuid('id');
+        });
+
+        $this->migration()->up();
+        $this->assertTrue(Schema::hasColumns('users', [StaffAccounts::MARKER, StaffAccounts::SIGNED_IN_AT]));
+
+        $this->migration()->down();
+        $this->assertSame(['id'], Schema::getColumnListing('users'));
+    }
+
+    public function test_it_follows_the_cp_guards_provider_and_skips_one_without_a_model(): void
+    {
+        Schema::create('editors', function (Blueprint $blueprint): void {
+            $blueprint->uuid('id');
+        });
+        config([
+            'statamic.users.guards.cp' => 'cp',
+            'auth.guards.cp' => ['driver' => 'session', 'provider' => 'editors'],
+            'auth.providers.editors' => ['driver' => 'eloquent', 'model' => StaffSignInMigrationEditor::class],
+        ]);
+
+        $this->migration()->up();
+        $this->assertTrue(Schema::hasColumns('editors', [StaffAccounts::MARKER, StaffAccounts::SIGNED_IN_AT]));
+
+        config(['auth.providers.editors.model' => null]);
+        $this->assertNull(StaffAccounts::userModel());
+        $this->migration()->up();
+    }
+
     public function test_it_does_nothing_without_a_users_table(): void
     {
         $this->migration()->up();
@@ -71,4 +103,9 @@ class StaffSignInMigrationTest extends TestCase
         $this->features = array_values(array_diff($this->features, [$feature]));
         $this->refreshApplication();
     }
+}
+
+class StaffSignInMigrationEditor extends AuthUser
+{
+    protected $table = 'editors';
 }
