@@ -6,6 +6,7 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Inly\CoreWeb\StaffSignIn\StaffAccounts;
 use Inly\CoreWeb\StaffSignIn\StaffSignInController;
@@ -271,6 +272,24 @@ class StaffSignInTest extends CmsSignInTestCase
         $this->fakeCoreAuth(token: Http::response(['error' => 'invalid_grant'], 400));
 
         $this->signIn()->assertStatus(403)->assertSee('Start the sign-in again');
+        $this->assertGuest('web');
+    }
+
+    public function test_a_client_core_auth_does_not_know_is_an_outage_not_a_retry(): void
+    {
+        $this->fakeCoreAuth(token: Http::response(['error' => 'invalid_client'], 401));
+
+        $this->signIn()->assertStatus(503);
+        $this->assertGuest('web');
+    }
+
+    public function test_a_staff_session_ends_on_the_front_end_too(): void
+    {
+        $this->signIn();
+
+        // Any route in `web`: this feature's own start route is one.
+        $this->travel(9)->hours();
+        $this->get(route('core-web.staff-sign-in'))->assertRedirect();
         $this->assertGuest('web');
     }
 

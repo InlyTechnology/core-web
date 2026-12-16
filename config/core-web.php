@@ -65,8 +65,8 @@ return [
     | that admits only the accounts Core provisioned, the redirect of the CP
     | login to Core, and `core:reconcile-cms-users` with its schedule.
     |
-    | staff_sign_in: Inly's own people into the control panel from Core
-    | Cloud (`staff_sign_in`): core-auth signs them in with OpenID Connect,
+    | staff_sign_in: Inly's own people into the control panel
+    | (`staff_sign_in`): core-auth signs them in with OpenID Connect,
     | and only someone holding the `developer` grant there gets in. Beside
     | the site's own sign-in, which it leaves as it is.
     |
@@ -779,7 +779,7 @@ return [
     | Staff sign-in
     |--------------------------------------------------------------------------
     |
-    | How Inly's people sign into this site's control panel from Core Cloud:
+    | How Inly's people sign into this site's control panel through core-auth:
     | docs/staff-sign-in.md.
     |
     | issuer: core-auth, the same for every site.

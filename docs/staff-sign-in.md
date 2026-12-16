@@ -1,7 +1,7 @@
 # Staff sign-in
 
 `features.staff_sign_in` lets Inly's own people into a site's control panel
-from Core Cloud, through core-auth, the OpenID provider Core's developer
+through core-auth, the OpenID provider Core's developer
 sign-in uses. Only someone holding the `developer` grant for the site (or
 for every site) gets in. It sits beside the site's own sign-in (Statamic's
 login, or [CMS sign-in](cms-sign-in.md)) and changes neither.
@@ -24,9 +24,10 @@ start route answers 503. A person starts at the start route.
 Both routes are in `web` and throttled (`staff_sign_in.rate_limit` a minute
 from one address), and every answer is `Cache-Control: no-store`. A refusal
 is a plain-text page saying why. Each sign-in is logged with the person's
-subject, address and IP, and each refusal as a warning. A code core-auth
-refuses (expired or spent) asks the person to start again; core-auth not
-answering is a 503.
+subject, address and IP, and each refusal the controller makes as a warning.
+A code core-auth answers with `invalid_grant` (expired or spent) asks the
+person to start again; any other failure at core-auth, a wrong client
+secret included, is a 503 logged as an error.
 
 **Which account.** On Statamic Pro each person gets a super account of their
 own, stamped with their core-auth subject (`core_web_staff_sub`) and holding

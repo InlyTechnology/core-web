@@ -84,7 +84,8 @@ class StaffSignInController
 
             return self::explain(__('core-web::staff.start_again'), 403);
         } catch (RuntimeException $e) {
-            Log::warning('Staff sign-in: core-auth could not complete the sign-in', ['error' => $e->getMessage()]);
+            // A wrong or rotated client secret lands here too, so someone must look.
+            Log::error('Staff sign-in: core-auth could not complete the sign-in', ['error' => $e->getMessage()]);
 
             return self::explain(__('core-web::staff.core_auth_unavailable'), 503);
         }
@@ -146,7 +147,7 @@ class StaffSignInController
         return ['sub' => $sub, 'email' => $email, 'name' => is_string($claims['name'] ?? null) ? $claims['name'] : ''];
     }
 
-    /** On this request's host: Core Cloud registers the callback on each of the site's hostnames. */
+    /** On this request's host: the callback is registered at core-auth on every hostname of the site. */
     public static function callbackUrl(): string
     {
         return route('core-web.staff-sign-in.callback');

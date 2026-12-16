@@ -73,7 +73,7 @@ class CoreAuth
 
         $idToken = $response->json('id_token');
 
-        if ($response->clientError()) {
+        if ($response->status() === 400 && $response->json('error') === 'invalid_grant') {
             throw new CodeRefused('core-auth refused the code: HTTP '.$response->status().' '.(string) $response->json('error'));
         }
 
