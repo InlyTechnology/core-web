@@ -330,6 +330,23 @@ final class CloudDefaults
     }
 
     /**
+     * Each check's latest findings are kept in the private bucket: on a container's own disk they are lost on every
+     * deploy, and the container the nightly schedule runs on is not the one the CP's widget or Core reads them on.
+     * A disk the site chose is kept.
+     */
+    public static function keepCheckFindingsInPrivateBucket(Repository $config): void
+    {
+        $name = (string) $config->get('core-web.cloud.uploads_disk', 'private');
+        $private = $config->get('filesystems.disks.'.$name);
+
+        if (! is_array($private) || ($private['driver'] ?? null) !== 's3' || ! blank($config->get('core-web.checks.disk'))) {
+            return;
+        }
+
+        $config->set('core-web.checks.disk', $name);
+    }
+
+    /**
      * The driver of each search index, Statamic's own `cp` index included while the config names none.
      *
      * @return array<string, string>

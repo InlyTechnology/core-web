@@ -232,6 +232,7 @@ class CoreWebServiceProvider extends ServiceProvider
             if (self::enabled('cloud') && CloudDefaults::onCloud()) {
                 CloudDefaults::keepUploadsInPrivateBucket($this->app['config']);
                 CloudDefaults::keepProposalsInPrivateBucket($this->app['config']);
+                CloudDefaults::keepCheckFindingsInPrivateBucket($this->app['config']);
             }
 
             MailSender::apply($this->app);
@@ -260,6 +261,11 @@ class CoreWebServiceProvider extends ServiceProvider
             if (! $merged && self::enabled('seo')) {
                 $this->mergeGroupDefaults('seo', []);
                 $this->mergeSocialDefaults();
+            }
+
+            // A site that sets only `disk` or `schedule` keeps the checks that run and the SEO fields they read.
+            if (! $merged && self::enabled('checks')) {
+                $this->mergeGroupDefaults('checks', ['checks', 'collections']);
             }
 
             if (! $merged && self::enabled('favicons')) {
