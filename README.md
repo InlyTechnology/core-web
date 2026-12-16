@@ -73,6 +73,7 @@ One page per feature, in [`docs/`](docs):
 - [Content checks](docs/content-checks.md)
 - [Control panel link](docs/control-panel-link.md)
 - [CMS sign-in](docs/cms-sign-in.md)
+- [Staff sign-in](docs/staff-sign-in.md)
 - [Content pull](docs/content-pull.md)
 - [Content push](docs/content-push.md)
 - [Mail sender](docs/mail-sender.md)

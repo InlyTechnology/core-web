@@ -99,6 +99,8 @@ use Inly\CoreWeb\Snapshots\SnapshotRegistry;
 use Inly\CoreWeb\Snapshots\SnapshotStore;
 use Inly\CoreWeb\Snapshots\UncacheableWhileDegraded;
 use Inly\CoreWeb\Snapshots\WarmSnapshotsCommand;
+use Inly\CoreWeb\StaffSignIn\EndStaffSessions;
+use Inly\CoreWeb\StaffSignIn\PruneStaffAccountsCommand;
 use Inly\CoreWeb\StaticCaching\DefaultStrategy;
 use Inly\CoreWeb\StaticCaching\GuardedApplicationCacher;
 use Inly\CoreWeb\StaticCaching\SiteScopedInvalidator;
@@ -252,6 +254,10 @@ class CoreWebServiceProvider extends ServiceProvider
                 }
 
                 $this->mergeSsoUserProvider();
+            }
+
+            if (! $merged && self::enabled('staff_sign_in')) {
+                config(['core-web.staff_sign_in' => array_replace($this->packageDefaults()['staff_sign_in'], (array) config('core-web.staff_sign_in'))]);
             }
 
             if (! $merged && self::enabled('consent')) {
@@ -493,6 +499,10 @@ class CoreWebServiceProvider extends ServiceProvider
 
         if (self::enabled('cms_sign_in')) {
             $this->bootCmsSignIn();
+        }
+
+        if (self::enabled('staff_sign_in')) {
+            $this->bootStaffSignIn();
         }
 
         if (self::enabled('content_sync')) {
@@ -771,6 +781,29 @@ class CoreWebServiceProvider extends ServiceProvider
 
         if (is_string($cron = config('core-web.cms_sign_in.reconcile_schedule')) && $cron !== '') {
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core:reconcile-cms-users')
+                ->cron($cron)
+                ->withoutOverlapping());
+        }
+    }
+
+    private function bootStaffSignIn(): void
+    {
+        $this->loadRoutesFrom(__DIR__.'/../routes/staff-sign-in.php');
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'core-web');
+        // The users columns it stores on an account, run by the site's own `migrate`, the deploy's included.
+        $this->loadMigrationsFrom(__DIR__.'/../database/staff-sign-in-migrations');
+        $this->commands([PruneStaffAccountsCommand::class]);
+
+        RateLimiter::for('core-web.staff-sign-in', fn (Request $request) => Limit::perMinute(max(1, (int) config('core-web.staff_sign_in.rate_limit', 10)))
+            ->by(ClientAddress::key($request)));
+
+        // Statamic defines the CP group when it boots; first in it, so a session it ends meets the CP's own sign-in check. In `web` too, for the front end's routes on the same guard.
+        Statamic::booted(fn () => $this->app->make(Router::class)
+            ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
+            ->pushMiddlewareToGroup('web', EndStaffSessions::class));
+
+        if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {
+            $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core-web:prune-staff-accounts')
                 ->cron($cron)
                 ->withoutOverlapping());
         }
