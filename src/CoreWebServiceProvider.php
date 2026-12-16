@@ -790,6 +790,8 @@ class CoreWebServiceProvider extends ServiceProvider
     {
         $this->loadRoutesFrom(__DIR__.'/../routes/staff-sign-in.php');
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'core-web');
+        // The users columns it stores on an account, run by the site's own `migrate`, the deploy's included.
+        $this->loadMigrationsFrom(__DIR__.'/../database/staff-sign-in-migrations');
         $this->commands([PruneStaffAccountsCommand::class]);
 
         RateLimiter::for('core-web.staff-sign-in', fn (Request $request) => Limit::perMinute(max(1, (int) config('core-web.staff_sign_in.rate_limit', 10)))

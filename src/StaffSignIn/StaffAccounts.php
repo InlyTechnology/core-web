@@ -2,6 +2,7 @@
 
 namespace Inly\CoreWeb\StaffSignIn;
 
+use Illuminate\Database\Eloquent\Model;
 use Inly\CoreWeb\CmsSignIn\CmsUsers;
 use Statamic\Contracts\Auth\User as UserContract;
 use Statamic\Facades\User;
@@ -21,6 +22,15 @@ class StaffAccounts
 
     /** When it was last signed into, for the idle sweep. */
     public const SIGNED_IN_AT = 'core_web_staff_signed_in_at';
+
+    /** The model of the CP guard's users, whose table holds the accounts when users live in the database. */
+    public static function userModel(): ?Model
+    {
+        $guard = config('statamic.users.guards.cp', 'web');
+        $class = config('auth.providers.'.config("auth.guards.{$guard}.provider").'.model');
+
+        return is_string($class) && is_subclass_of($class, Model::class) ? new $class : null;
+    }
 
     public static function isStaffAccount(UserContract $user): bool
     {

@@ -11,8 +11,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 - **Staff sign-in** (`features.staff_sign_in`, off by default): Inly's
   people sign into the control panel through core-auth, if
   they hold the `developer` grant for the site. It needs
-  `CORE_SIGN_IN_CLIENT_ID` and `CORE_SIGN_IN_SECRET`, and on Laravel Cloud
-  two `users` columns. See `docs/staff-sign-in.md`.
+  `CORE_SIGN_IN_CLIENT_ID` and `CORE_SIGN_IN_SECRET`; the two `users`
+  columns it needs where users live in the database come with a migration it
+  loads, so run `php artisan migrate` after switching it on. See
+  `docs/staff-sign-in.md`.
 
 ## v0.53.0
 
