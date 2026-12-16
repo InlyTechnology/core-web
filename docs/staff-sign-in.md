@@ -25,7 +25,7 @@ Both routes are in `web` and throttled (`staff_sign_in.rate_limit` a minute
 from one address), and every answer is `Cache-Control: no-store`. A refusal
 is a plain-text page saying why. Each sign-in is logged with the person's
 subject, address and IP, and each refusal the controller makes as a warning.
-A code core-auth answers with `invalid_grant` (expired or spent) asks the
+A code core-auth answers with `invalid_grant` asks the
 person to start again; any other failure at core-auth, a wrong client
 secret included, is a 503 logged as an error.
 
