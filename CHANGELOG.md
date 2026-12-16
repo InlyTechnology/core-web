@@ -6,6 +6,19 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **On Laravel Cloud, content check findings are kept in the private
+  bucket** (`cloud.uploads_disk`) when the site names no `checks.disk`,
+  where they went to a container's own disk: lost on every deploy, and the
+  nightly run's container is not the one the CP's widget reads. A disk the
+  site chose is kept.
+- **A site's `checks` block keeps the package's values for the keys it
+  leaves out**, one group deep, as `seo`, `consent` and `buttons` do: a site
+  that set only `disk` lost the schedule (so `content:check` never ran), the
+  checks list and the SEO fields. `checks.checks` and `checks.collections`
+  are the site's own, taken whole.
+
 ## v0.52.0
 
 - **`hosts.redirect_variants`** (off by default) answers a request on the
