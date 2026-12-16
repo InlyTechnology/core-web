@@ -12,8 +12,8 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   people sign into the control panel through core-auth, if
   they hold the `developer` grant for the site. It needs
   `CORE_SIGN_IN_CLIENT_ID` and `CORE_SIGN_IN_SECRET`; the two `users`
-  columns it stores on an account come with a migration it loads, so run `php artisan migrate` after switching it on. See
-  `docs/staff-sign-in.md`.
+  columns it stores on an account come with a migration it loads, so run
+  `php artisan migrate` after switching it on. See `docs/staff-sign-in.md`.
 
 ## v0.53.0
 

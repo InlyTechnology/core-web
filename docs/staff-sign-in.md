@@ -54,7 +54,7 @@ a column for each key staff sign-in stores on an account:
 migration that adds them, run by the site's own `php artisan migrate` (the
 Cloud deploy's included): it adds only the columns the table of the CP
 guard's user model lacks, whenever that table exists. It does nothing where
-there is no such table yet, so a site that creates `users` in a migration
+there is no such table yet, so a site that creates that table in a migration
 dated after it adds the two columns there itself.
 
 On Solo the one account is the client's, so whatever a staff session saves

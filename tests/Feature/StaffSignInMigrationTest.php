@@ -73,15 +73,15 @@ class StaffSignInMigrationTest extends TestCase
         config([
             'statamic.users.guards.cp' => 'cp',
             'auth.guards.cp' => ['driver' => 'session', 'provider' => 'editors'],
-            'auth.providers.editors' => ['driver' => 'eloquent', 'model' => StaffSignInMigrationEditor::class],
+            'auth.providers.editors' => ['driver' => 'eloquent', 'model' => null],
         ]);
 
         $this->migration()->up();
-        $this->assertTrue(Schema::hasColumns('editors', [StaffAccounts::MARKER, StaffAccounts::SIGNED_IN_AT]));
+        $this->assertSame(['id'], Schema::getColumnListing('editors'));
 
-        config(['auth.providers.editors.model' => null]);
-        $this->assertNull(StaffAccounts::userModel());
+        config(['auth.providers.editors.model' => StaffSignInMigrationEditor::class]);
         $this->migration()->up();
+        $this->assertTrue(Schema::hasColumns('editors', [StaffAccounts::MARKER, StaffAccounts::SIGNED_IN_AT]));
     }
 
     public function test_it_does_nothing_without_a_users_table(): void
