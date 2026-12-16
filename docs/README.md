@@ -26,6 +26,7 @@ One page per feature. Start with the [README](../README.md) for what the package
 - [Content checks](content-checks.md)
 - [Control panel link](control-panel-link.md)
 - [CMS sign-in](cms-sign-in.md)
+- [Staff sign-in](staff-sign-in.md)
 - [Content pull](content-pull.md)
 - [Content push](content-push.md)
 - [Mail sender](mail-sender.md)

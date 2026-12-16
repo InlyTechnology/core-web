@@ -6,6 +6,14 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Staff sign-in** (`features.staff_sign_in`, off by default): Inly's
+  people sign into the control panel from Core Cloud through core-auth, if
+  they hold the `developer` grant for the site. Core Cloud sets
+  `CORE_SIGN_IN_CLIENT_ID` and `CORE_SIGN_IN_SECRET`. See
+  `docs/staff-sign-in.md`.
+
 ## v0.53.0
 
 - **On Laravel Cloud, content check findings are kept in the private
