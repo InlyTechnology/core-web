@@ -57,8 +57,9 @@ The site does its half once:
   into a bigint, and in the tables `php please auth:migration` writes, or
   Postgres refuses their foreign keys.
 - Give the `users` table a column for every key the site stores on a user
-  (an SSO site's `core_user_id`, and `core_web_live_user_id` where a local
-  checkout signs in through the live site, for instance): eloquent users write each
+  (an SSO site's `core_user_id`, `core_web_live_user_id` where a local
+  checkout signs in through the live site, and `core_web_staff_sub` and
+  `core_web_staff_signed_in_at` with staff sign-in, for instance): eloquent users write each
   data key as a column.
 - Publish core-web's migrations (`--tag=core-web-migrations`: the
   snapshots store and the content sync tokens) whenever anything uses them:

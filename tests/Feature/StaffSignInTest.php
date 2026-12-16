@@ -236,6 +236,59 @@ class StaffSignInTest extends CmsSignInTestCase
         $this->assertGuest('web');
     }
 
+    /** @return array<string, array{0: array<string, mixed>}> */
+    public static function badHeaders(): array
+    {
+        return [
+            'no algorithm' => [['alg' => 'none']],
+            'a shared-secret algorithm' => [['alg' => 'HS256']],
+            'no key id' => [['kid' => null]],
+        ];
+    }
+
+    #[DataProvider('badHeaders')]
+    public function test_an_id_token_with_another_header_is_refused(array $header): void
+    {
+        $this->fakeCoreAuth(token: fn () => Http::response(['id_token' => $this->idToken($header)]));
+
+        $this->signIn()->assertStatus(403);
+        $this->assertGuest('web');
+    }
+
+    public function test_a_sign_in_left_for_half_an_hour_is_refused(): void
+    {
+        $this->get(route('core-web.staff-sign-in'));
+        $state = session(StaffSignInController::SESSION_REQUEST)['state'];
+
+        $this->travel(31)->minutes();
+
+        $this->get(route('core-web.staff-sign-in.callback', ['code' => 'the-code', 'state' => $state]))->assertStatus(403);
+        Http::assertNotSent(fn (HttpRequest $request): bool => str_ends_with($request->url(), '/oidc/token'));
+    }
+
+    public function test_a_code_core_auth_refuses_asks_to_start_again(): void
+    {
+        $this->fakeCoreAuth(token: Http::response(['error' => 'invalid_grant'], 400));
+
+        $this->signIn()->assertStatus(403)->assertSee('Start the sign-in again');
+        $this->assertGuest('web');
+    }
+
+    public function test_impersonating_keeps_the_staff_session_to_its_hours(): void
+    {
+        $this->signIn();
+        $staff = User::findByEmail('anna@inly.se');
+        $other = $this->provisioned('client@example.com', password: 'secret-password');
+
+        // As Statamic's impersonation leaves the session.
+        session(['statamic_impersonated_by' => (string) $staff->id()]);
+        Auth::guard('web')->login($other);
+
+        $this->travel(9)->hours();
+        $this->get($this->cp('collections'))->assertRedirect();
+        $this->assertGuest('web');
+    }
+
     public function test_a_callback_for_another_sign_in_never_redeems_its_code(): void
     {
         $this->get(route('core-web.staff-sign-in'));

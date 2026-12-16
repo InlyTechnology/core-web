@@ -73,6 +73,10 @@ class CoreAuth
 
         $idToken = $response->json('id_token');
 
+        if ($response->clientError()) {
+            throw new CodeRefused('core-auth refused the code: HTTP '.$response->status().' '.(string) $response->json('error'));
+        }
+
         if (! $response->successful() || ! is_string($idToken)) {
             throw new RuntimeException('core-auth refused the code: HTTP '.$response->status().' '.(string) $response->json('error'));
         }

@@ -29,6 +29,8 @@ class StaffSignInController
     public function start(Request $request, CoreAuth $auth): Response
     {
         if (! $auth->configured()) {
+            Log::warning('Staff sign-in: the site has no client at core-auth configured');
+
             return self::explain(__('core-web::staff.not_configured'), 503);
         }
 
@@ -56,21 +58,31 @@ class StaffSignInController
         $pending = $request->session()->pull(self::SESSION_REQUEST);
 
         if (! is_array($pending) || ! is_string($request->query('state')) || ! hash_equals((string) ($pending['state'] ?? ''), $request->query('state')) || (int) ($pending['expires'] ?? 0) < now()->getTimestamp()) {
+            Log::warning('Staff sign-in: refused a callback with no sign-in of this session', ['ip' => $request->ip()]);
+
             return self::explain(__('core-web::staff.start_again'), 403);
         }
 
         if (is_string($request->query('error'))) {
+            Log::warning('Staff sign-in: core-auth did not sign the person in', ['error' => $request->query('error'), 'ip' => $request->ip()]);
+
             return self::explain(__('core-web::staff.refused_by_core_auth', ['reason' => (string) ($request->query('error_description') ?: $request->query('error'))]), 403);
         }
 
         $code = $request->query('code');
 
         if (! is_string($code) || $code === '' || ! $auth->configured()) {
+            Log::warning('Staff sign-in: refused a callback without a code, or on a site without its client', ['ip' => $request->ip()]);
+
             return self::explain(__('core-web::staff.start_again'), 400);
         }
 
         try {
             $claims = $auth->verify($auth->redeem($code, self::callbackUrl(), (string) $pending['verifier']), (string) $pending['nonce']);
+        } catch (CodeRefused $e) {
+            Log::warning('Staff sign-in: core-auth refused the code', ['error' => $e->getMessage(), 'ip' => $request->ip()]);
+
+            return self::explain(__('core-web::staff.start_again'), 403);
         } catch (RuntimeException $e) {
             Log::warning('Staff sign-in: core-auth could not complete the sign-in', ['error' => $e->getMessage()]);
 

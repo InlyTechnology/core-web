@@ -785,13 +785,12 @@ return [
     | issuer: core-auth, the same for every site.
     |
     | client_id / client_secret: this site's client at core-auth
-    | (`instance:<website>`) and its sign-in token. Core Cloud mints both and
-    | sets them in the site's environment.
+    | (`instance:<website>`) and its secret, from the environment.
     |
     | session_hours: a staff session ends this long after its sign-in.
     |
     | idle_hours / prune_schedule: an account staff sign-in created is
-    | deleted this long after its last sign-in, by
+    | deleted once this long has passed since its last sign-in, by
     | `core-web:prune-staff-accounts` on this cron; null schedules nothing.
     |
     | rate_limit: sign-ins a minute from one address. timeout: seconds to
@@ -805,7 +804,7 @@ return [
         'client_secret' => env('CORE_SIGN_IN_SECRET'),
         'session_hours' => 8,
         'idle_hours' => 24,
-        'prune_schedule' => '17 * * * *',
+        'prune_schedule' => '17 */6 * * *',
         'rate_limit' => 10,
         'timeout' => 10,
     ],

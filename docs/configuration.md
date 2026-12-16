@@ -13,7 +13,7 @@ shares with the backoffice under the backoffice's own names:
 | `CORE_CONTENT_ENVIRONMENT` | `content.environment` | The environment a draft or publish must be sealed for, when the site runs in another `APP_ENV` than its Core (a live site on `APP_ENV=staging` paired with production Core sets `production`). Empty is `app()->environment()` |
 | `CORE_CONTENT_CONNECTOR_ID` | `content.connector_id` | The id of the Core connector that holds the site's pairing; content pings go to `{core}/webhooks/connectors/{id}`. Empty sends none |
 | `CORE_CMS_SITE` | `cms_sign_in.site` | This site's key among the CMS sites its Core signs into; `production` when unset |
-| `CORE_SIGN_IN_CLIENT_ID` / `CORE_SIGN_IN_SECRET` | `staff_sign_in.client_id` / `staff_sign_in.client_secret` | Set by Core Cloud: the site's client at core-auth and its sign-in token (see [Staff sign-in](staff-sign-in.md)) |
+| `CORE_SIGN_IN_CLIENT_ID` / `CORE_SIGN_IN_SECRET` | `staff_sign_in.client_id` / `staff_sign_in.client_secret` | The site's client at core-auth and its secret (see [Staff sign-in](staff-sign-in.md)) |
 | `CORE_MEDIA_LAYER` | `media.layer.enabled` | `false` on a server set up before the site is live (staging while the content is built): it writes the bucket directly. Remove it at go-live. On a Laravel Cloud bucket the layer is off unless this is `true` |
 | `CORE_MEDIA_KEY` / `CORE_MEDIA_SECRET` | `media.bucket.key` / `media.bucket.secret` | The bucket key of a server that serves the asset disks from the bucket. Not needed locally, nor on Laravel Cloud with a bucket attached (see [Media](media.md)) |
 | `LARAVEL_CLOUD_DISK_CONFIG` | `media.bucket.cloud` | Set by Laravel Cloud, never by hand: its attached buckets, used when no key is set (see [On Laravel Cloud](media.md#on-laravel-cloud)) |
@@ -88,6 +88,6 @@ shares with the backoffice under the backoffice's own names:
 | `features.staff_sign_in` | `false` | Switch on staff sign-in (see [Staff sign-in](staff-sign-in.md)) |
 | `staff_sign_in.issuer` | `CORE_SIGN_IN_ISSUER`, else `https://auth.inlycore.com` | core-auth |
 | `staff_sign_in.session_hours` / `.idle_hours` | `8` / `24` | A staff session's length; how long an account it made is kept after its last sign-in |
-| `staff_sign_in.prune_schedule` | `17 * * * *` | When `core-web:prune-staff-accounts` runs; `null` schedules nothing |
+| `staff_sign_in.prune_schedule` | `17 */6 * * *` | When `core-web:prune-staff-accounts` runs; `null` schedules nothing |
 | `staff_sign_in.rate_limit` / `.timeout` | `10` / `10` | Sign-ins a minute from one address; seconds to wait for core-auth |
 | `cms_sign_in.core.*` | `/sso/cms`, `/api/app/cms-sso/client/verify`, `/api/app/cms-users/client/reconcile` | Core's paths |

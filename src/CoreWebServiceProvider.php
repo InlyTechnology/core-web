@@ -795,8 +795,10 @@ class CoreWebServiceProvider extends ServiceProvider
         RateLimiter::for('core-web.staff-sign-in', fn (Request $request) => Limit::perMinute(max(1, (int) config('core-web.staff_sign_in.rate_limit', 10)))
             ->by(ClientAddress::key($request)));
 
-        // Statamic defines the group when it boots; first in it, so a session it ends meets the CP's own sign-in check.
-        Statamic::booted(fn () => $this->app->make(Router::class)->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class));
+        // Statamic defines the CP group when it boots; first in it, so a session it ends meets the CP's own sign-in check. In `web` too, for the front end's routes on the same guard.
+        Statamic::booted(fn () => $this->app->make(Router::class)
+            ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
+            ->pushMiddlewareToGroup('web', EndStaffSessions::class));
 
         if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core-web:prune-staff-accounts')

@@ -10,12 +10,10 @@ login, or [CMS sign-in](cms-sign-in.md)) and changes neither.
 return ['features' => ['staff_sign_in' => true]];
 ```
 
-Core Cloud sets the rest on a website it hosts: `CORE_SIGN_IN_CLIENT_ID` (the
-site's client at core-auth, `instance:<website>`) and `CORE_SIGN_IN_SECRET`
-(a sign-in token: it holds no scope and opens nothing but this sign-in). It
-registers the callback on every hostname of the site and links each person
-to the start route from the website's page. Without both values the start
-route answers 503.
+The site also needs its client at core-auth: `CORE_SIGN_IN_CLIENT_ID`
+(`instance:<website>`) and `CORE_SIGN_IN_SECRET`, with the callback below
+registered for it on every hostname of the site. Without both values the
+start route answers 503. A person starts at the start route.
 
 | Step | Request | Checks |
 |---|---|---|
@@ -26,7 +24,9 @@ route answers 503.
 Both routes are in `web` and throttled (`staff_sign_in.rate_limit` a minute
 from one address), and every answer is `Cache-Control: no-store`. A refusal
 is a plain-text page saying why. Each sign-in is logged with the person's
-subject, address and IP, and each refusal as a warning.
+subject, address and IP, and each refusal as a warning. A code core-auth
+refuses (expired or spent) asks the person to start again; core-auth not
+answering is a 503.
 
 **Which account.** On Statamic Pro each person gets a super account of their
 own, stamped with their core-auth subject (`core_web_staff_sub`) and holding
@@ -38,14 +38,20 @@ nothing on it; a site with no account gets one made as on Pro, and a site
 holding more than one is refused.
 
 **How long.** A session staff sign-in started ends `session_hours` (8) after
-the sign-in, however active it stays. An account it made is deleted
-`idle_hours` (24) after its last staff sign-in by
-`core-web:prune-staff-accounts` (hourly, `prune_schedule`), so a person who
-loses the grant loses the account within a day. Signing in another way
+the sign-in, however active it stays, also while it impersonates another
+user. An account it made is deleted once nobody has signed into it for
+`idle_hours` (24), by `core-web:prune-staff-accounts` (every six hours,
+`prune_schedule`, since on Laravel Cloud each run wakes the app), so a
+person who loses the grant loses the account within about 30 hours. Signing in another way
 (a password set through Statamic's reset, on a site without CMS sign-in)
 does not count as a staff sign-in, so it does not keep the account. With
 CMS sign-in on, the accounts staff sign-in made resolve beside Core's own.
 
+On Laravel Cloud, where users live in the database, the `users` table needs
+a column for each key staff sign-in stores on an account:
+`core_web_staff_sub` and `core_web_staff_signed_in_at`.
+
 On Solo the one account is the client's, so whatever a staff session saves
-is saved as that account, and an account staff sign-in made there takes the
-site's one seat until the sweep deletes it.
+is saved as that account, and the sign-in skips that account's own two-step
+or passkey sign-in. An account staff sign-in made there takes the site's one
+seat until the sweep deletes it.
