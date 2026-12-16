@@ -76,6 +76,7 @@ class StaffSignInMigrationTest extends TestCase
             'auth.providers.editors' => ['driver' => 'eloquent', 'model' => null],
         ]);
 
+        $this->assertNull(StaffAccounts::userModel());
         $this->migration()->up();
         $this->assertSame(['id'], Schema::getColumnListing('editors'));
 
