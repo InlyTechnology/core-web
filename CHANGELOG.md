@@ -19,16 +19,19 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 - **A translation's draft can now be refused for a value it inherits.**
   What it inherits is validated with it (see `docs/drafts.md`), so an
   inherited value that breaks one of its field's rules (a `max:` added
-  since it was written, say) refuses a draft of the translation, from a
-  push or from Core, or its publish, even when the draft does not change
-  that field. Find it in the refusal: a `validation` error (keyed
-  `fields.<handle>` in `content:push --json`) for a field the draft did
-  not send. Fix the value on the page the translation inherits it from,
-  so the page itself, not a working copy of it, holds it: save it in the
-  CP or push its file alone (`content:push --json <its path>`), and
-  publish that draft if the page is live. Check with
-  `php artisan content:push --json --dry-run <path>`: the translation's
-  `status` is no longer `refused`. Then push it again.
+  since it was written, say), or that shows a required field the
+  translation holds empty, refuses a draft of the translation from a push
+  or from Core, or a publish of it from either, even when the draft does
+  not change that field. Find it in the refusal: a `validation` error
+  keyed under `fields.<handle>` (in `content:push --json`). Fix the value
+  on the nearest page up the chain that holds it, so the page itself, not
+  a working copy of it, holds it: save it in the CP or push that page's
+  file alone (`content:push --json <origin path>`), and publish that draft
+  if the page is live. For a field the translation holds empty, fill it
+  on the translation instead. Check with
+  `php artisan content:push --json --dry-run <translation path>`: the
+  `fields.<handle>` error is gone. Then do again what was refused: push
+  the translation, or have Core draft or publish it again.
 
 ## v0.55.0
 
