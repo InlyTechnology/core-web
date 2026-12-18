@@ -35,6 +35,12 @@ final class Button
 
     private const RESERVED = ['label', 'show_controls', 'button_type', 'variant', 'style', 'link_type', 'entry', 'query_string', 'url', 'email', 'tel', 'sms', 'asset', 'icon_left', 'icon_right', 'target_blank', 'attr_title', 'attr_aria', 'tracker_event'];
 
+    /**
+     * How many label characters a button group holds at a field width before its buttons stack and overflow the
+     * row; past it, Style is a dropdown, which stores the same key.
+     */
+    private const GROUP_FITS = [25 => 12, 33 => 18];
+
     /** @return array<string, string> variant key => label */
     public static function variants(): array
     {
@@ -132,7 +138,17 @@ final class Button
         }
 
         if ($styled) {
-            $fields[] = self::field('variant', array_filter(['type' => 'button_group', 'display' => 'Style', 'options' => $variants, 'default' => array_key_first($variants), 'width' => $inline ? 25 : 33, 'if' => $inline ? ['button_type' => 'equals button'] : null]));
+            $width = $inline ? 25 : 33;
+            $fits = array_sum(array_map(mb_strlen(...), $variants)) <= self::GROUP_FITS[$width];
+            $fields[] = self::field('variant', array_filter([
+                'type' => $fits ? 'button_group' : 'select',
+                'display' => 'Style',
+                'options' => $variants,
+                'default' => array_key_first($variants),
+                'clearable' => $fits ? null : false,
+                'width' => $width,
+                'if' => $inline ? ['button_type' => 'equals button'] : null,
+            ], fn (mixed $value) => $value !== null));
         }
 
         $core = self::coreLinks();

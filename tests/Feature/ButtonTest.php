@@ -63,6 +63,24 @@ class ButtonTest extends TestCase
         $this->assertFalse($fields->has('icon_left'));
     }
 
+    public function test_style_is_a_dropdown_when_its_labels_do_not_fit_a_button_group(): void
+    {
+        $variant = function (array $variants, bool $inline = false): array {
+            config(['core-web.buttons.variants' => $variants, 'core-web.buttons.inline' => $inline]);
+
+            return collect(Button::fieldset()['fields'])->firstWhere('handle', 'variant')['field'];
+        };
+
+        $this->assertSame('button_group', $variant(['primary' => 'Primary', 'secondary' => 'Secondary'])['type']);
+        $this->assertArrayNotHasKey('clearable', $variant(['primary' => 'Primary', 'secondary' => 'Secondary']));
+
+        $three = $variant(['primary' => 'Filled navy', 'secondary' => 'Navy outline', 'light' => 'White outline (dark grounds)']);
+        $this->assertSame(['type' => 'select', 'display' => 'Style', 'options' => ['primary' => 'Filled navy', 'secondary' => 'Navy outline', 'light' => 'White outline (dark grounds)'], 'default' => 'primary', 'clearable' => false, 'width' => 33], $three);
+
+        $this->assertSame('select', $variant(['primary' => 'Primary', 'secondary' => 'Secondary'], inline: true)['type']);
+        $this->assertSame('button_group', $variant(['a' => 'Navy', 'b' => 'White'], inline: true)['type']);
+    }
+
     public function test_a_button_with_a_label_needs_its_link_and_an_empty_one_saves(): void
     {
         $valid = function (array $data): bool {

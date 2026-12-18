@@ -6,6 +6,13 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **A button's Style no longer overflows its row**: with long or many
+  variant labels its buttons stacked past the edge of the field. Style is
+  now a dropdown when the labels do not fit; it stores the same key. See
+  `docs/buttons.md`.
+
 ## v0.56.0
 
 - **A translation that inherits a required field (its title) is drafted
