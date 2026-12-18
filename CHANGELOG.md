@@ -18,12 +18,14 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 - **A translation's draft can now be refused for a value it inherits.**
   Its origin's values are validated with it, so an origin value that
-  breaks a rule added since it was written (a `max:` on an SEO
-  description, say) refuses a push of the translation, keyed by that
-  field, even when the push did not change it. Find it in the refusal: a
-  `validation` error on a field the push did not send. Fix the value on
-  the origin page in the CP, then push again. Verify with
-  `php artisan content:push --json --dry-run <path>`.
+  breaks one of its field's rules (a `max:` added since it was written,
+  say) refuses a push of the translation, or a draft of it from Core, even
+  when the push did not change that field. Find it in the refusal: a
+  `validation` error keyed `fields.<handle>` for a field the push did not
+  send. Fix the value on the origin page and publish it (in the CP, or
+  push the origin's file and publish its draft), then push again. Verify
+  with `php artisan content:push --json --dry-run <path>`: the file's
+  `status` is no longer `refused`.
 
 ## v0.55.0
 
