@@ -49,10 +49,16 @@ trait PointsLinksAtEntries
         return null;
     }
 
-    /** Whether the navigation may hold the entry, which a branch pointing at it needs. */
-    private function navHolds(string $handle, EntryContract $entry): bool
+    /** Whether the navigation's tree on the site may hold the entry, which a branch pointing at it needs (the rule NavTarget checks a proposal by). */
+    private function navHolds(string $handle, string $site, EntryContract $entry): bool
     {
-        return Nav::find($handle)?->collections()->contains(fn ($collection) => $collection->handle() === $entry->collectionHandle()) ?? false;
+        $nav = Nav::find($handle);
+
+        if (! $nav?->collections()->contains(fn ($collection) => $collection->handle() === $entry->collectionHandle())) {
+            return false;
+        }
+
+        return $nav->canSelectAcrossSites() || $entry->locale() === $site;
     }
 
     /** Every fixable link of the entry at once, as one draft. */

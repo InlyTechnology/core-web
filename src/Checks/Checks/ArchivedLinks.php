@@ -155,7 +155,7 @@ class ArchivedLinks extends Check
 
             if ($archive !== null) {
                 $resolved = self::resolve($archive['original'], $site);
-                $fixable = $resolved !== null && $resolved['suffix'] === '' && $this->navHolds($handle, $resolved['entry']);
+                $fixable = $resolved !== null && $resolved['suffix'] === '' && $this->navHolds($handle, $site, $resolved['entry']);
 
                 $findings[] = new Finding(
                     check: $this->key(),
