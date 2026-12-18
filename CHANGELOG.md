@@ -6,7 +6,7 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
-## Unreleased
+## v0.55.0
 
 - **A navigation with Select across sites takes another site's page in a
   proposal**, as the CP does: a `content:push` of such a menu, or a
