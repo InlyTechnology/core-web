@@ -80,12 +80,13 @@ class ButtonTest extends TestCase
         $three = $fields(['primary' => 'Filled', 'secondary' => 'Outline', 'light' => 'White outline'])['variant'];
         $this->assertSame(['type' => 'select', 'searchable' => false, 'display' => 'Style', 'options' => ['primary' => 'Filled', 'secondary' => 'Outline', 'light' => 'White outline'], 'default' => 'primary', 'width' => 33], $three);
 
-        // 96px at a quarter: two buttons of one character each and no more.
+        // 96px at a quarter: two buttons of 3 characters in all fit, 4 do not. Type never fits.
         $inline = $fields(['a' => 'Navy', 'b' => 'White'], inline: true);
         $this->assertSame('select', $inline['variant']['type']);
         $this->assertSame(['button_type' => 'equals button'], $inline['variant']['if']);
         $this->assertSame('select', $inline['button_type']['type']);
-        $this->assertSame('button_group', $fields(['a' => 'S', 'b' => 'M'], inline: true)['variant']['type']);
+        $this->assertSame('button_group', $fields(['a' => 'S', 'b' => 'XL'], inline: true)['variant']['type']);
+        $this->assertSame('select', $fields(['a' => 'S', 'b' => 'XXL'], inline: true)['variant']['type']);
         $this->assertSame('select', $fields(['a' => 'Primary'], inline: true)['button_type']['type']);
     }
 

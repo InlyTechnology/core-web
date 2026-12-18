@@ -149,7 +149,7 @@ final class Button
 
         if ($inline) {
             $width = $styled ? 25 : 33;
-            $fields[] = self::field('button_type', [...self::choice(['Button', 'Text link'], $width), 'display' => 'Type', 'options' => ['button' => 'Button', 'inline' => 'Text link'], 'default' => 'button', 'width' => $width]);
+            $fields[] = self::field('button_type', ['type' => 'select', 'searchable' => false, 'display' => 'Type', 'options' => ['button' => 'Button', 'inline' => 'Text link'], 'default' => 'button', 'width' => $width]);
         }
 
         if ($styled) {

@@ -73,9 +73,10 @@ site changes its options there rather than in a copy of the fieldset:
 
 - **variants**: the variants the site's component draws, key => label. One
   variant hides the field. Editors see it as **Style**: a row of buttons
-  when the labels are short enough to fit the field on any screen, a
-  dropdown otherwise, which most labels are (Primary and Secondary too).
-- **inline**: adds **Type** (Button or Text link), chosen the same way.
+  when the labels are short enough to fit the field on any screen,
+  otherwise a dropdown, as most variant sets are (the default
+  Primary/Secondary too).
+- **inline**: adds **Type** (Button or Text link), a dropdown.
   The variant applies to a button only.
 - **link_types**: which of `entry`, `url`, `email`, `tel`, `sms` and `asset`
   are offered. `sms` is off by default.
