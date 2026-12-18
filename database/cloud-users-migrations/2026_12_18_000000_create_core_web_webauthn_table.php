@@ -6,9 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The table Statamic's eloquent users keep passkeys in, which the `users` migration a Cloud site writes by hand lacks:
- * without it, adding a passkey answers 500. Loaded while `features.cloud` is on, it creates the table only where users
- * are eloquent and the table is missing (a site that ran `php please auth:migration` has it), and never drops it,
- * since it cannot tell its own table from the site's.
+ * without it, adding a passkey answers 500. Loaded while `features.cloud` is on: docs/laravel-cloud.md says when it
+ * creates the table. It never drops it, since it cannot tell its own table from the site's.
  */
 return new class extends Migration
 {

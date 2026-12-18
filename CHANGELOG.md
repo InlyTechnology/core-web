@@ -8,10 +8,19 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
-- **Adding a passkey on Laravel Cloud no longer answers 500**: with
-  `features.cloud` on, `php artisan migrate` creates Statamic's `webauthn`
-  table where users are eloquent and the site's own migrations lack it. See
+- **Passkeys work on Laravel Cloud**: with `features.cloud` on,
+  `php artisan migrate` creates Statamic's `webauthn` table where users are
+  eloquent and it does not exist yet. Without it, adding a passkey, the
+  passkeys page and confirming identity with a password answered 500. See
   `docs/laravel-cloud.md`.
+
+### Upgrade notes
+
+- **A `*_statamic_webauthn_table.php` migration dated after 2026-12-18
+  that has not run yet fails the deploy** once this table exists. Find it
+  with `ls database/migrations | grep webauthn`; delete one that has not
+  run on the Cloud database (`php artisan migrate:status`). Verify with a
+  deploy whose `migrate` step passes.
 
 ## v0.54.0
 

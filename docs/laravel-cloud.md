@@ -57,10 +57,15 @@ The site does its half once:
   into a bigint, and in the tables `php please auth:migration` writes, or
   Postgres refuses their foreign keys.
 - Passkeys: eloquent users keep them in Statamic's `webauthn` table
-  (`statamic.users.tables.webauthn`). The feature brings a migration, run
-  by the site's own `php artisan migrate`, that creates it where users are
-  eloquent and the table is missing; a site that ran `php please
-  auth:migration` already has it, and keeps it as it is.
+  (`statamic.users.tables.webauthn`), read on the passkeys page, when a user
+  with a password confirms their identity, and on every passkey added. The
+  feature brings a migration, run by the site's own `php artisan migrate`,
+  that creates it where users are eloquent and the table does not exist yet.
+  A database that migrated while users were files keeps the migration as
+  run and gets no table. `php please auth:migration` writes a webauthn
+  migration of its own that creates the same table unconditionally: delete
+  that file, or the deploy's `migrate` fails on a table that exists. One
+  dated before 2026-12-18 that already ran stays as it is.
 - Give the `users` table a column for every key the site stores on a user
   (an SSO site's `core_user_id`, `core_web_live_user_id` where a local
   checkout signs in through the live site, for instance): eloquent users
@@ -93,7 +98,7 @@ The site does its half once:
   the `low` queue (the table above).
 - With `features.cms_sign_in`: run `php please auth:migration` (the
   `role_user` and `group_user` tables eloquent users write roles and groups
-  to), keep the CP provider on the `statamic` driver with its `model` set,
+  to) and delete the webauthn migration it writes (see Passkeys above), keep the CP provider on the `statamic` driver with its `model` set,
   and turn on Cloud's scheduler for `core:reconcile-cms-users`.
 - Search: a `local` index is a file on each container's disk. Each
   container builds its own whole index in the request that first searches

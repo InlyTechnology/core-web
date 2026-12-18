@@ -33,6 +33,14 @@ class CloudWebAuthnTableTest extends TestCase
         $this->assertContains(realpath(__DIR__.'/../../database/cloud-users-migrations'), array_map('realpath', app('migrator')->paths()));
     }
 
+    public function test_without_the_feature_it_is_not_run(): void
+    {
+        $this->features = [];
+        $this->refreshApplication();
+
+        $this->assertNotContains(realpath(__DIR__.'/../../database/cloud-users-migrations'), array_map('realpath', app('migrator')->paths()));
+    }
+
     public function test_it_creates_the_table_eloquent_users_keep_passkeys_in(): void
     {
         $this->migration()->up();
