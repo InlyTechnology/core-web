@@ -24,11 +24,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   change that field. Find it in the refusal: a `validation` error keyed
   under `fields.<handle>` for a field the translation does not hold. Fix
   the value on the page it inherits it from in the CP, and publish that
-  page if it is live, since a working copy is not inherited. Then redo
-  what was refused. For a push, check first with
-  `php artisan content:push --json --dry-run <translation path>`: the
-  translation is in `results` with a `status` other than `refused`. For
-  Core, its next draft or publish of the translation is accepted.
+  page if it is live (with whatever else its working copy holds), since a
+  working copy is not inherited. Verify by opening the translation in the
+  CP: the field shows the fixed value. Then push it again, or have Core
+  draft or publish it again.
 
 ## v0.55.0
 
