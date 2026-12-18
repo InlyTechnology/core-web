@@ -78,9 +78,7 @@ site changes its options there rather than in a copy of the fieldset:
 - **link_types**: which of `entry`, `url`, `email`, `tel`, `sms` and `asset`
   are offered. `sms` is off by default.
 - **entries_across_sites**: an entry link may pick another site's page, which
-  keeps that site's host when it has one of its own. With it on or off, an
-  entry links its localization on the current site where it has one, so a
-  translation's buttons follow its language; a draft links nowhere.
+  keeps that site's host when it has one of its own.
 - **icons**: `true` adds an icon before and after the label, under
   **Advanced options**; off by default. An icon is a name typed in (`car`;
   a leading `fa-` is dropped), which the site's button draws with its icon
@@ -88,6 +86,12 @@ site changes its options there rather than in a copy of the fieldset:
   page beside the field to look names up, per project:
   `'icons' => ['reference' => 'https://fontawesome.com/search?f=sharp&s=light']`.
 - **asset_container**: where an asset link picks from.
+
+An entry link names the picked page's localization on the current site
+where it has one, so a translation's buttons follow its language; another
+site's page, with no copy here, links as picked. When the page it lands on
+is a draft (the picked page, or its localization here), the button links
+nowhere and is not drawn.
 
 A site that truly needs a fieldset of its own keeps a copy at
 `resources/fieldsets/vendor/core-web/button.yaml`, which Statamic reads in

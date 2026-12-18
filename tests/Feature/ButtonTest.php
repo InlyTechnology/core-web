@@ -185,6 +185,10 @@ class ButtonTest extends TestCase
 
         Site::setCurrent('default');
         $this->assertSame('http://other.test/borta', $this->href(['link_type' => 'entry', 'entry' => ['elsewhere']]));
+
+        Entry::find('about-other')->published(false)->save();
+        Site::setCurrent('other');
+        $this->assertSame('', $this->href(['link_type' => 'entry', 'entry' => ['about']]));
     }
 
     public function test_a_snapshot_core_link_needs_the_snapshots_feature(): void
