@@ -64,9 +64,9 @@ The site does its half once:
   table does not exist yet. A database that migrated while users were files
   keeps it as run and gets no table: delete its row from `migrations` and
   migrate again. Statamic writes a `*_statamic_webauthn_table` migration of
-  its own (`php please auth:migration`, and its update script for eloquent
-  users) that creates the same table unconditionally and fails `migrate`
-  wherever core-web's ran first: delete it.
+  its own (`php please auth:migration`, and an update script) that creates
+  the same table unconditionally and fails `migrate` wherever core-web's
+  ran first: delete it.
 - Give the `users` table a column for every key the site stores on a user
   (an SSO site's `core_user_id`, `core_web_live_user_id` where a local
   checkout signs in through the live site, for instance): eloquent users

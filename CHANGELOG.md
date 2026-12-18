@@ -8,11 +8,9 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
-- **Passkeys work on Laravel Cloud**: with `features.cloud` on,
-  `php artisan migrate` creates Statamic's `webauthn` table where users are
-  eloquent and it does not exist yet. Without it, adding a passkey, the
-  passkeys page and confirming identity with a password answered 500. See
-  `docs/laravel-cloud.md`.
+- **Adding a passkey on Laravel Cloud no longer answers 500**: with
+  `features.cloud` on, `php artisan migrate` creates Statamic's `webauthn`
+  table where it is missing. See `docs/laravel-cloud.md`.
 
 ### Upgrade notes
 
@@ -21,8 +19,7 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   create the table. Find it with
   `find database/migrations -name '*webauthn*'` and delete it, whether it
   has run or not: core-web's migration creates the table, or skips it where
-  it exists. Verify with `php artisan migrate:fresh` with `LARAVEL_CLOUD=1`
-  against a local Postgres, which passes.
+  it exists. Verify that the `find` prints nothing.
 
 ## v0.54.0
 
