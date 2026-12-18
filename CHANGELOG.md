@@ -37,11 +37,12 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   button deliberately pointing at another language's page (a "Read in
   Swedish" link) switches language, and one whose translation here is
   still a draft is no longer drawn. Find the setting with
-  `grep -rn entries_across_sites config/`; where it is on, open each
-  translated page and check that every button is drawn and links the page
-  it should. A button meant to stay in another language becomes a `url`
-  link to that page; a button hidden by a draft translation comes back
-  once that translation is published.
+  `grep -rn entries_across_sites config/`. Where it is on, remove a button
+  that links the same page in another language, which is the language
+  switcher's job (`Alternates::for()`, see `docs/statamic-helpers.md`), and
+  publish a draft translation to bring its buttons back. Verify by opening
+  each translated page and checking that every button is drawn and links
+  the page it should.
 
 ## v0.54.0
 
