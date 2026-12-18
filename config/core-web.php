@@ -1288,8 +1288,7 @@ return [
     | 'brand' => ['display' => 'Brand', 'snapshot' => 'brands'].
     |
     | entries_across_sites: let an entry link pick another site's page; it
-    | keeps that site's host when it has one of its own. Otherwise a link
-    | names the page's localization on the current site.
+    | keeps that site's host when it has one of its own. See docs/buttons.md.
     |
     | icons: true adds an icon before and after the label, under Advanced
     | options.

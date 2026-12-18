@@ -16,6 +16,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   next comes back to the CP. It falls back to the plain CP logout when
   Core cannot give one (a Core older than the route included). Needs the inly-core release with
   `/api/app/cms-sso/client/sign-out-link`. See `docs/cms-sign-in.md`.
+- **With `buttons.entries_across_sites` on, a button now links the
+  page's translation on the current site.** It used to link the page as
+  picked, so a translation's buttons kept the origin's language until an
+  editor picked them again. See `docs/buttons.md`.
 - **Adding a passkey on Laravel Cloud no longer answers 500**: with
   `features.cloud` on, `php artisan migrate` creates Statamic's `webauthn`
   table where it is missing. See `docs/laravel-cloud.md`.
@@ -28,6 +32,17 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   `find database/migrations -name '*webauthn*'` and delete it, whether it
   has run or not: core-web's migration creates the table, or skips it where
   it exists. Verify that the `find` prints nothing.
+- **With `buttons.entries_across_sites` on, a button picked in one
+  language now links the current site's translation of that page.** A
+  button deliberately pointing at another language's page (a "Read in
+  Swedish" link) switches language, and one whose translation here is
+  still a draft is no longer drawn. Find the setting with
+  `grep -rn entries_across_sites config/`. Where it is on, remove a button
+  that links the same page in another language, which is the language
+  switcher's job (`Alternates::for()`, see `docs/statamic-helpers.md`), and
+  publish a draft translation to bring its buttons back. Verify by opening
+  each translated page and checking that every button is drawn and links
+  the page it should.
 
 ## v0.54.0
 

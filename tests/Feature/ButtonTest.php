@@ -175,6 +175,22 @@ class ButtonTest extends TestCase
         $this->assertSame('/about', $this->href(['link_type' => 'entry', 'entry' => ['about']]));
     }
 
+    public function test_across_sites_an_entry_still_links_its_page_on_the_current_site(): void
+    {
+        config(['core-web.buttons.entries_across_sites' => true]);
+        Entry::make()->collection('pages')->locale('other')->origin('about')->id('about-other')->slug('about')->save();
+
+        Site::setCurrent('other');
+        $this->assertSame('/about', $this->href(['link_type' => 'entry', 'entry' => ['about']]));
+
+        Site::setCurrent('default');
+        $this->assertSame('http://other.test/borta', $this->href(['link_type' => 'entry', 'entry' => ['elsewhere']]));
+
+        Entry::find('about-other')->published(false)->save();
+        Site::setCurrent('other');
+        $this->assertSame('', $this->href(['link_type' => 'entry', 'entry' => ['about']]));
+    }
+
     public function test_a_snapshot_core_link_needs_the_snapshots_feature(): void
     {
         config(['core-web.features.snapshots' => false, 'core-web.buttons.core_links' => ['brand' => ['snapshot' => 'brands'], 'campaign' => ['dictionary' => 'site_campaigns']]]);
