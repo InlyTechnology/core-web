@@ -8,6 +8,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **A navigation with Select across sites takes another site's page in a
+  proposal**, as the CP does: a `content:push` of such a menu, or a
+  proposal from Core, was refused with "No entry … this tree can hold".
+  See `docs/drafts.md`.
 - **Signing out of the CP signs out of Core too.** It used to end only the
   CP session, so the next visit to the login page went through Core and
   signed the same person straight back in: logging out did nothing, and on

@@ -39,6 +39,11 @@ class NavTarget extends TreeTarget
         return Nav::find($this->handle)->collections()->map->handle()->values()->all();
     }
 
+    protected function holdsOtherSites(): bool
+    {
+        return (bool) Nav::find($this->handle)->canSelectAcrossSites();
+    }
+
     protected function dataFields(): ?array
     {
         return Nav::find($this->handle)->blueprint()?->fields()->all()->keys()->map(fn ($handle) => (string) $handle)->values()->all() ?? [];

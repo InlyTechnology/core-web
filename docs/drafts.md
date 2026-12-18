@@ -172,7 +172,8 @@ app(Proposals::class)->propose($author, $target, $newTree, Proposals::base($targ
 - One open proposal per target: its author's next one replaces it, anyone
   else's is refused until it is decided.
 - Values are validated as the CP validates a save; a page tree proposal
-  moves pages and never drops one.
+  moves pages and never drops one. A navigation tree holds pages of its own
+  site, and of any site when the navigation has **Select across sites** on.
 - **Undo.** Applying records the value the proposal replaced, so it can be
   undone (`Proposals::undo()`, or **Undo** on the proposal and under
   *Recently applied* on the Proposals page) for as long as the target still
