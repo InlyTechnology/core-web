@@ -797,6 +797,7 @@ class ProposalsTest extends TestCase
         $this->actingAs($this->user('eva@example.com'))->get(cp_route('core-web.proposals.index'))->assertOk()
             ->assertSee('Changed since')
             ->assertDontSee('value="'.$proposal['id'].'"', false)
+            ->assertDontSee(cp_route('core-web.proposals.apply', $proposal['id']), false)
             ->assertDontSee('Apply all');
     }
 

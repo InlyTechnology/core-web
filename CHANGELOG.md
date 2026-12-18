@@ -10,9 +10,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 - **Proposals are decided from the list.** The CP's Proposals page shows
   what each proposal changes, and applies one (**Apply** on its row), the
-  ticked ones (**Apply selected**) or every one it shows (**Apply all**),
-  without opening each; it lists up to 100 at a time. The Proposals nav
-  entry shows an icon: the one it named is not in Statamic 6's icon set.
+  ticked ones (**Apply selected**) or every one it shows that can be
+  applied (**Apply all**), without opening each; it lists up to 100 at a
+  time. The Proposals nav entry now shows an icon (the one it named before
+  is not in Statamic 6's icon set).
   See `docs/drafts.md`.
 
 ## v0.55.0
