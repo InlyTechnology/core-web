@@ -300,7 +300,7 @@ class DraftWriter
 
         // Publishing is a review: whoever may publish the entry publishes the draft whoever holds it, as in the CP.
         $draft = $holder['status'] === self::STATUS_WORKING_COPY ? $entry->fromWorkingCopy() : clone $entry;
-        $data = EntryFields::stored($draft);
+        $data = self::shown(EntryFields::stored($draft), EntryFields::inherited($draft));
 
         foreach (DraftableCollections::publishedWith($entry->collectionHandle()) as $handle) {
             if (blank($data[$handle] ?? null)) {
@@ -481,7 +481,7 @@ class DraftWriter
         $blueprint = $entry->blueprint();
         $current = EntryFields::stored($entry);
         $normalised = $this->normaliser->normalise($blueprint, $collection->handle(), $entry->locale(), Arr::except($fields, ['slug', 'date']), $current);
-        $values = $this->process($blueprint, [...$current, ...$normalised['data']], $normalised, $collection, $entry->locale(), $entry);
+        $values = $this->process($blueprint, [...$current, ...$normalised['data']], $normalised, $collection, $entry->locale(), $entry, EntryFields::inherited($entry));
 
         // A check works on a copy: the entry found is the one the Stache holds for the rest of the request.
         if ($this->dryRun) {
@@ -522,7 +522,7 @@ class DraftWriter
         $liveData = EntryFields::stored($live);
         // What the draft leaves alone in a set it restates (an image) is the copy's.
         $normalised = $this->normaliser->normalise($blueprint, $collection->handle(), $live->locale(), Arr::except($fields, ['slug', 'date']), EntryFields::stored($before));
-        $values = $this->process($blueprint, [...$liveData, ...$normalised['data']], $normalised, $collection, $live->locale(), $live);
+        $values = $this->process($blueprint, [...$liveData, ...$normalised['data']], $normalised, $collection, $live->locale(), $live, EntryFields::inherited($live));
 
         $draft = (clone $live)->data([...$liveData, ...$values]);
         $this->applySlugAndDate($draft, $fields);
@@ -596,13 +596,17 @@ class DraftWriter
      * it out of a save, and named among the ignored fields when the draft
      * sent it.
      *
+     * A translation is validated with what it inherits (docs/drafts.md).
+     *
      * @param  array<string, mixed>  $all  the entry as it will be, for validation
+     * @param  array<string, mixed>  $inherited  what a translation shows for the fields it does not hold
      * @param  array{data: array<string, mixed>, ignored: list<string>, images_needed: list<string>, unchanged: list<string>}  $normalised  the draft's values, as the normaliser made them
      * @return array<string, mixed>
      */
-    private function process(Blueprint $blueprint, array $all, array &$normalised, CollectionContract $collection, string $site, ?EntryContract $entry): array
+    private function process(Blueprint $blueprint, array $all, array &$normalised, CollectionContract $collection, string $site, ?EntryContract $entry, array $inherited = []): array
     {
         $sent = $normalised['data'];
+        $all = self::shown($all, $inherited);
         [$fields, $hidden] = self::visible($blueprint, $all);
 
         // A field sent exactly as stored is the page's own, hidden values and all.
@@ -621,6 +625,25 @@ class DraftWriter
 
         // A field sent as stored stays byte for byte, without the defaults processing would add.
         return [...$processed, ...Arr::only($sent, $normalised['unchanged'])];
+    }
+
+    /**
+     * The entry as it is shown: a field it does not hold shows what it
+     * inherits. One it holds empty (a translation's explicit null) stays empty.
+     *
+     * @param  array<string, mixed>  $all
+     * @param  array<string, mixed>  $inherited
+     * @return array<string, mixed>
+     */
+    private static function shown(array $all, array $inherited): array
+    {
+        foreach ($inherited as $handle => $value) {
+            if (! array_key_exists($handle, $all)) {
+                $all[$handle] = $value;
+            }
+        }
+
+        return $all;
     }
 
     /**

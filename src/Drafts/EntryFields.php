@@ -32,6 +32,24 @@ final class EntryFields
         return Arr::except($entry->data()->all(), self::INTERNAL);
     }
 
+    /**
+     * The values a translation inherits, as docs/drafts.md describes them.
+     * Empty for an entry without an origin.
+     *
+     * @return array<string, mixed>
+     */
+    public static function inherited(Entry $entry): array
+    {
+        $inherited = [];
+
+        for ($origin = $entry->origin(); $origin !== null; $origin = $origin->origin()) {
+            $data = Arr::except($origin->data()->all(), self::INTERNAL);
+            $inherited = [...($origin->isRoot() ? array_filter($data, fn (mixed $value) => $value !== null) : $data), ...$inherited];
+        }
+
+        return $inherited;
+    }
+
     /** The version a draft is built on: the working copy when the entry has one, else the entry. */
     public static function draftOf(Entry $entry): Entry
     {
