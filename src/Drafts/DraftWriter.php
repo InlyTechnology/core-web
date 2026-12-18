@@ -481,18 +481,17 @@ class DraftWriter
         $blueprint = $entry->blueprint();
         $current = EntryFields::stored($entry);
         $normalised = $this->normaliser->normalise($blueprint, $collection->handle(), $entry->locale(), Arr::except($fields, ['slug', 'date']), $current);
-        $inherited = EntryFields::inherited($entry);
-        $values = $this->process($blueprint, [...$current, ...$normalised['data']], $normalised, $collection, $entry->locale(), $entry, $inherited);
+        $values = $this->process($blueprint, [...$current, ...$normalised['data']], $normalised, $collection, $entry->locale(), $entry, EntryFields::inherited($entry));
 
         // A check works on a copy: the entry found is the one the Stache holds for the rest of the request.
         if ($this->dryRun) {
-            $copy = (clone $entry)->data(self::held([...$entry->data()->all(), ...$values], $inherited));
+            $copy = (clone $entry)->merge($values);
             $this->applySlugAndDate($copy, $fields);
 
             return $this->checked(self::STATUS_DRAFT_ENTRY, self::changes($before, $copy), $normalised);
         }
 
-        $entry->data(self::held([...$entry->data()->all(), ...$values], $inherited));
+        $entry->merge($values);
         $this->applySlugAndDate($entry, $fields);
         $entry->updateLastModified($by->user)->save();
 
@@ -523,10 +522,9 @@ class DraftWriter
         $liveData = EntryFields::stored($live);
         // What the draft leaves alone in a set it restates (an image) is the copy's.
         $normalised = $this->normaliser->normalise($blueprint, $collection->handle(), $live->locale(), Arr::except($fields, ['slug', 'date']), EntryFields::stored($before));
-        $inherited = EntryFields::inherited($live);
-        $values = $this->process($blueprint, [...$liveData, ...$normalised['data']], $normalised, $collection, $live->locale(), $live, $inherited);
+        $values = $this->process($blueprint, [...$liveData, ...$normalised['data']], $normalised, $collection, $live->locale(), $live, EntryFields::inherited($live));
 
-        $draft = (clone $live)->data(self::held([...$liveData, ...$values], $inherited));
+        $draft = (clone $live)->data([...$liveData, ...$values]);
         $this->applySlugAndDate($draft, $fields);
 
         if ($this->dryRun) {
@@ -627,33 +625,13 @@ class DraftWriter
         // Processing puts an empty list back for a hidden grid or set; a Bard that drops empty nodes renumbers what follows, so only blanks go.
         Arr::forget($processed, array_filter($touched, fn (string $path) => blank(Arr::get($processed, $path))));
 
-        // A translation's field sent empty goes back to inheriting, not to a copy of the origin's value.
-        foreach ($sent as $handle => $value) {
-            if ($value === null && array_key_exists($handle, $inherited)) {
-                $processed[$handle] = null;
-            }
-        }
-
         // A field sent as stored stays byte for byte, without the defaults processing would add.
         return [...$processed, ...Arr::only($sent, $normalised['unchanged'])];
     }
 
     /**
-     * What a translation holds once written: a field it is sent empty for
-     * is no longer its own, so it inherits the origin's value again, as a
-     * CP save of a translation keeps only the fields it localizes.
-     *
-     * @param  array<string, mixed>  $data
-     * @param  array<string, mixed>  $inherited
-     * @return array<string, mixed>
-     */
-    private static function held(array $data, array $inherited): array
-    {
-        return array_filter($data, fn (mixed $value, string $handle) => $value !== null || ! array_key_exists($handle, $inherited), ARRAY_FILTER_USE_BOTH);
-    }
-
-    /**
-     * The entry as it is shown: a field it holds no value for shows what it inherits.
+     * The entry as it is shown: a field it does not hold shows what it
+     * inherits. One it holds empty (a translation's explicit null) stays empty.
      *
      * @param  array<string, mixed>  $all
      * @param  array<string, mixed>  $inherited
@@ -662,7 +640,7 @@ class DraftWriter
     private static function shown(array $all, array $inherited): array
     {
         foreach ($inherited as $handle => $value) {
-            if (($all[$handle] ?? null) === null) {
+            if (! array_key_exists($handle, $all)) {
                 $all[$handle] = $value;
             }
         }
