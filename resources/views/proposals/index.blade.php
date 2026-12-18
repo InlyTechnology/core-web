@@ -18,6 +18,9 @@
                 <input type="hidden" name="listed[]" value="{{ $id }}">
             @endforeach
 
+            @if ($total > count($proposals))
+                <ui-description class="mb-2">{{ __('Showing :shown of :total proposals: apply or discard these to see the rest.', ['shown' => count($proposals), 'total' => $total]) }}</ui-description>
+            @endif
             @if ($applicable !== [])
                 <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
                     <ui-button type="submit" text="{{ __('Apply selected') }}"></ui-button>
@@ -30,7 +33,7 @@
                 <ui-card class="mb-4">
                     <div class="flex items-start gap-3">
                         @unless ($proposal['stale'])
-                            <input type="checkbox" name="ids[]" value="{{ $proposal['id'] }}" class="mt-1 size-4 shrink-0" aria-label="{{ __('Select') }}">
+                            <input type="checkbox" name="ids[]" value="{{ $proposal['id'] }}" class="mt-1 size-4 shrink-0" aria-label="{{ __('Select :label', ['label' => $proposal['label']]) }}">
                         @endunless
                         <div class="min-w-0 flex-1 space-y-0.5 text-sm">
                             <div class="flex flex-wrap items-baseline gap-x-2">
@@ -48,7 +51,7 @@
                             @endunless
                         </div>
                     </div>
-                    <details class="mt-4" open>
+                    <details class="mt-4" @if ($openDiffs) open @endif>
                         <summary class="cursor-pointer text-sm text-gray-600 dark:text-gray-400">{{ __('Changes') }}</summary>
                         <div class="mt-3">
                             @include('core-web::proposals.diff', ['proposal' => $proposal, 'changes' => $row['changes'], 'groups' => $row['groups'], 'tree' => $row['tree'], 'before' => $row['before']])

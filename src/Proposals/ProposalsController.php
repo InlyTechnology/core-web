@@ -14,16 +14,20 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /** The CP's Proposals: the open ones, each with what it changes, applied or discarded by an editor who may edit its target, and the applied ones that can still be undone. */
 class ProposalsController
 {
-    /** The most proposals one batch applies, so a request stays well inside a request's time. */
+    /** The most proposals the list shows and one batch applies, so the page and the request stay small. */
     private const MAX_BATCH = 100;
+
+    /** Up to this many proposals the list shows each one's changes unfolded. */
+    private const OPEN_DIFFS = 20;
 
     public function index(Proposals $proposals): View
     {
         $user = User::current();
-        $rows = collect($proposals->open())
+        $open = collect($proposals->open())
             ->filter(fn (Proposal $proposal) => $proposals->target($proposal)?->mayEdit($user))
+            ->values();
+        $rows = $open->take(self::MAX_BATCH)
             ->map(fn (Proposal $proposal): array => ['proposal' => $proposals->describe($proposal)] + $this->review($proposal, $proposals))
-            ->values()
             ->all();
 
         $applied = collect($proposals->undoableApplied())
@@ -32,7 +36,13 @@ class ProposalsController
             ->values()
             ->all();
 
-        return view('core-web::proposals.index', ['proposals' => $rows, 'applied' => $applied, 'title' => __('Proposals')]);
+        return view('core-web::proposals.index', [
+            'proposals' => $rows,
+            'total' => $open->count(),
+            'openDiffs' => count($rows) <= self::OPEN_DIFFS,
+            'applied' => $applied,
+            'title' => __('Proposals'),
+        ]);
     }
 
     public function show(string $id, Proposals $proposals): View
@@ -95,7 +105,9 @@ class ProposalsController
 
         foreach ($ids as $id) {
             $proposal = $proposals->find($id);
-            $label = $proposal ? ($proposals->target($proposal)?->label() ?? $id) : $id;
+            $target = $proposal ? $proposals->target($proposal) : null;
+            // Named only to an editor who may edit it, as its own page is.
+            $label = $target?->mayEdit(User::current()) ? $target->label() : $id;
 
             try {
                 abort_if($proposal === null, 404);

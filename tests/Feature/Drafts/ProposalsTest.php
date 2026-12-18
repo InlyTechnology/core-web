@@ -24,6 +24,7 @@ use Statamic\Facades\CP\Nav as CpNav;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Nav;
+use Statamic\Facades\Role;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
@@ -770,16 +771,40 @@ class ProposalsTest extends TestCase
         $this->assertSame('789', GlobalSet::find('settings')->in('default')->get('phone'), 'A proposal whose target moved on is refused.');
     }
 
-    public function test_a_batch_skips_proposals_the_editor_may_not_edit(): void
+    public function test_a_batch_skips_proposals_the_editor_may_not_edit_without_naming_them(): void
     {
         $global = GlobalTarget::make('settings', 'default');
         $proposal = $this->proposals()->propose($this->author(), $global, ['phone' => '456'], Proposals::base($global));
+        Role::make('reader')->addPermission('access cp')->save();
+        $reader = $this->user('ola@example.com', super: false)->assignRole('reader');
+        $reader->save();
 
-        $this->actingAs($this->user('ola@example.com', super: false))
+        $this->actingAs($reader)
             ->post(cp_route('core-web.proposals.apply-many'), ['ids' => [$proposal['id']]])
-            ->assertSessionMissing('success');
+            ->assertRedirect(cp_route('core-web.proposals.index'))
+            ->assertSessionMissing('success')
+            ->assertSessionHas('error', fn (string $error) => str_contains($error, $proposal['id']) && ! str_contains($error, 'Settings'));
 
         $this->assertSame('123', GlobalSet::find('settings')->in('default')->get('phone'));
+    }
+
+    public function test_a_proposal_that_changed_since_is_listed_but_not_offered_to_apply(): void
+    {
+        $global = GlobalTarget::make('settings', 'default');
+        $proposal = $this->proposals()->propose($this->author(), $global, ['phone' => '456'], Proposals::base($global));
+        GlobalSet::find('settings')->in('default')->data(['phone' => '789'])->save();
+
+        $this->actingAs($this->user('eva@example.com'))->get(cp_route('core-web.proposals.index'))->assertOk()
+            ->assertSee('Changed since')
+            ->assertDontSee('value="'.$proposal['id'].'"', false)
+            ->assertDontSee('Apply all');
+    }
+
+    public function test_a_batch_with_nothing_ticked_says_so(): void
+    {
+        $this->actingAs($this->user('eva@example.com'))
+            ->post(cp_route('core-web.proposals.apply-many'), ['ids' => []])
+            ->assertSessionHas('error', 'Select the proposals to apply.');
     }
 
     public function test_the_proposals_nav_icon_is_one_statamic_has(): void
