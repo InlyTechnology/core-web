@@ -8,12 +8,14 @@ use Inly\CoreWeb\Drafts\DraftAuthor;
 use Inly\CoreWeb\Drafts\DraftBase;
 use Inly\CoreWeb\Drafts\DraftProvenance;
 use Inly\CoreWeb\Drafts\DraftWriter;
+use Inly\CoreWeb\Drafts\EntryFields;
 use Inly\CoreWeb\Drafts\StoredValues;
 use Inly\CoreWeb\Tests\TestCase;
 use Statamic\Contracts\Auth\User as UserContract;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Site;
 use Statamic\Facades\User;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 
@@ -38,15 +40,22 @@ class TranslationDraftTest extends TestCase
             'core-web.drafts.collections' => ['pages' => []],
         ]);
         Blueprint::setDirectory($this->scratch.'/blueprints');
+        Site::setSites([
+            'default' => ['name' => 'Default', 'url' => 'http://default.test/', 'locale' => 'sv_SE'],
+            'other' => ['name' => 'Other', 'url' => 'http://other.test/', 'locale' => 'en_GB'],
+            'third' => ['name' => 'Third', 'url' => 'http://third.test/', 'locale' => 'de_DE'],
+        ]);
 
-        Collection::make('pages')->sites(['default', 'other'])->revisionsEnabled(true)->routes('{slug}')->save();
+        Collection::make('pages')->sites(['default', 'other', 'third'])->revisionsEnabled(true)->routes('{slug}')->save();
         Blueprint::make('page')->setNamespace('collections.pages')->setContents(['fields' => [
             ['handle' => 'title', 'field' => ['type' => 'text', 'validate' => ['required']]],
             ['handle' => 'lead', 'field' => ['type' => 'text']],
             ['handle' => 'intro', 'field' => ['type' => 'text']],
+            ['handle' => 'show_cta', 'field' => ['type' => 'toggle']],
+            ['handle' => 'cta', 'field' => ['type' => 'text', 'if' => ['show_cta' => 'equals true']]],
         ]])->save();
 
-        Entry::make()->collection('pages')->locale('default')->id('origin')->slug('bandstal')->data(['title' => 'Bandstål', 'lead' => 'Svensk', 'intro' => 'Svensk ingress'])->published(true)->save();
+        Entry::make()->collection('pages')->locale('default')->id('origin')->slug('bandstal')->data(['title' => 'Bandstål', 'lead' => 'Svensk', 'intro' => 'Svensk ingress', 'show_cta' => true])->published(true)->save();
     }
 
     protected function tearDown(): void
@@ -119,6 +128,38 @@ class TranslationDraftTest extends TestCase
         $live = Entry::find('translation');
         $this->assertSame('Changed', $live->get('lead'));
         $this->assertFalse($live->hasWorkingCopy());
+    }
+
+    public function test_field_conditions_see_the_values_a_translation_inherits(): void
+    {
+        $this->translation();
+
+        $result = $this->write(['cta' => 'Buy'], dryRun: true);
+
+        $this->assertSame(['cta'], $result['changed_fields']);
+        $this->assertSame([], $result['ignored_fields']);
+    }
+
+    public function test_published_with_counts_a_value_the_translation_inherits(): void
+    {
+        config(['core-web.drafts.collections' => ['pages' => ['published_with' => ['intro']]]]);
+        $this->translation();
+        $this->write(['lead' => 'Changed']);
+
+        app(DraftWriter::class)->publish(new DraftAuthor($this->user(), 'Ann', DraftProvenance::make('test'), 'Published by a test'), 'translation');
+
+        $this->assertFalse(Entry::find('translation')->hasWorkingCopy());
+    }
+
+    public function test_a_translation_of_a_translation_inherits_from_the_nearest_value(): void
+    {
+        $this->translation(['lead' => 'English', 'title' => 'Bandstål EN']);
+        Entry::make()->collection('pages')->locale('third')->id('nested')->origin('translation')->slug('bandstal')->data(['lead' => 'Deutsch'])->published(true)->updateLastModified($this->user())->save();
+
+        $inherited = EntryFields::inherited(Entry::find('nested'));
+        ksort($inherited);
+
+        $this->assertSame(['intro' => 'Svensk ingress', 'lead' => 'English', 'show_cta' => true, 'title' => 'Bandstål EN'], $inherited);
     }
 
     public function test_a_field_the_translation_holds_empty_stays_empty(): void

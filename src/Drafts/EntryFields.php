@@ -33,14 +33,23 @@ final class EntryFields
     }
 
     /**
-     * What a translation shows for a field it does not hold: its origin's
-     * value, as Statamic falls back to it. Empty for an entry without an origin.
+     * What a translation shows for a field it does not hold: the nearest
+     * origin's stored value, walked as the CP's form walks it (no collection
+     * cascade or computed values; a root entry's nulls are no value). Empty
+     * for an entry without an origin.
      *
      * @return array<string, mixed>
      */
     public static function inherited(Entry $entry): array
     {
-        return $entry->hasOrigin() ? Arr::except($entry->origin()->values()->all(), self::INTERNAL) : [];
+        $inherited = [];
+
+        for ($origin = $entry->origin(); $origin !== null; $origin = $origin->origin()) {
+            $data = Arr::except($origin->data()->all(), self::INTERNAL);
+            $inherited = [...($origin->isRoot() ? array_filter($data, fn (mixed $value) => $value !== null) : $data), ...$inherited];
+        }
+
+        return $inherited;
     }
 
     /** The version a draft is built on: the working copy when the entry has one, else the entry. */
