@@ -162,6 +162,35 @@ class TranslationDraftTest extends TestCase
         $this->assertSame(['intro' => 'Svensk ingress', 'lead' => 'English', 'show_cta' => true, 'title' => 'Bandstål EN'], $inherited);
     }
 
+    public function test_a_value_the_translation_inherits_meets_every_rule(): void
+    {
+        $blueprint = Blueprint::find('collections.pages.page');
+        $contents = $blueprint->contents();
+        $contents['tabs']['main']['sections'][0]['fields'][0]['field']['validate'] = ['required', 'max:3'];
+        $blueprint->setContents($contents)->save();
+        $this->translation();
+
+        try {
+            $this->write(['lead' => 'Changed']);
+            $this->fail('The origin\'s title over the rule was taken.');
+        } catch (ValidationException $e) {
+            $this->assertSame(['fields.title'], array_keys($e->errors()));
+        }
+    }
+
+    public function test_a_roots_null_is_no_value_and_a_translations_null_is_kept(): void
+    {
+        Entry::find('origin')->set('lead', null)->save();
+        $this->translation(['title' => 'Bandstål EN', 'intro' => null]);
+        Entry::make()->collection('pages')->locale('third')->id('nested')->origin('translation')->slug('bandstal')->data([])->published(true)->updateLastModified($this->user())->save();
+
+        $inherited = EntryFields::inherited(Entry::find('nested'));
+
+        $this->assertArrayNotHasKey('lead', $inherited);
+        $this->assertArrayHasKey('intro', $inherited);
+        $this->assertNull($inherited['intro']);
+    }
+
     public function test_a_field_the_translation_holds_empty_stays_empty(): void
     {
         $this->translation(['lead' => 'English', 'intro' => null]);

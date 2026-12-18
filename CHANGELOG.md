@@ -8,13 +8,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
-- **A translation that inherits a required field is drafted**: a
-  `content:push` of an existing translated page, or a draft from Core, was
-  refused with "The Title field is required" when the translation kept its
-  origin's title. A translation is now validated with its origin's values,
-  as the CP validates it, so field conditions and `published_with` see them
-  too, and a value of the origin's that a rule refuses refuses the draft.
-  See `docs/drafts.md`.
+- **A translation that inherits a required field (its title) is drafted
+  and published**: a `content:push` of an existing translated page, or a
+  draft from Core, was refused with "The Title field is required". It is
+  now validated with what it inherits. See `docs/drafts.md`.
 
 ## v0.55.0
 

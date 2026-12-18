@@ -596,7 +596,7 @@ class DraftWriter
      * it out of a save, and named among the ignored fields when the draft
      * sent it.
      *
-     * A translation is validated as the CP validates it (docs/drafts.md).
+     * A translation is validated with what it inherits (docs/drafts.md).
      *
      * @param  array<string, mixed>  $all  the entry as it will be, for validation
      * @param  array<string, mixed>  $inherited  what a translation shows for the fields it does not hold
