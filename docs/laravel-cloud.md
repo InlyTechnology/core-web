@@ -56,6 +56,11 @@ The site does its half once:
   `foreignUuid`: on `sessions`, or the first sign-in fails writing a uuid
   into a bigint, and in the tables `php please auth:migration` writes, or
   Postgres refuses their foreign keys.
+- Passkeys: eloquent users keep them in Statamic's `webauthn` table
+  (`statamic.users.tables.webauthn`). The feature brings a migration, run
+  by the site's own `php artisan migrate`, that creates it where users are
+  eloquent and the table is missing; a site that ran `php please
+  auth:migration` already has it, and keeps it as it is.
 - Give the `users` table a column for every key the site stores on a user
   (an SSO site's `core_user_id`, `core_web_live_user_id` where a local
   checkout signs in through the live site, for instance): eloquent users

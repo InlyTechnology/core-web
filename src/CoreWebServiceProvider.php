@@ -533,6 +533,8 @@ class CoreWebServiceProvider extends ServiceProvider
         }
 
         if (self::enabled('cloud')) {
+            // The passkeys table eloquent users need and a hand-written users migration lacks, run by the site's own `migrate`.
+            $this->loadMigrationsFrom(__DIR__.'/../database/cloud-users-migrations');
             $this->commands([ImportContentCommand::class, ImportStepCommand::class, AssetMetaCommand::class, EntryOrderCommand::class, DeployCommand::class, ScheduledEntriesCommand::class]);
 
             if ($this->app->runningInConsole()) {

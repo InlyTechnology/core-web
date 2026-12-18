@@ -6,6 +6,13 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Adding a passkey on Laravel Cloud no longer answers 500**: with
+  `features.cloud` on, `php artisan migrate` creates Statamic's `webauthn`
+  table where users are eloquent and the site's own migrations lack it. See
+  `docs/laravel-cloud.md`.
+
 ## v0.54.0
 
 - **Staff sign-in** (`features.staff_sign_in`, off by default): Inly's
