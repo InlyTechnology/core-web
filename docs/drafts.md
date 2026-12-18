@@ -165,8 +165,16 @@ is. What a site decides:
 Content Statamic keeps no revisions of (a navigation tree, a collection's
 page tree, a global's values, a term, an asset's meta) is changed by
 proposal: a source stages the target's whole new value, and an editor
-applies or discards it under **Content → Proposals** in the CP, which shows
-what changes. The entry appears only while an editor has proposals to decide.
+applies or discards it under **Content → Proposals** in the CP. The list
+shows up to 100 proposals with what each changes (unfolded when it shows 20
+or fewer), and applies them from there: **Apply** on a row, **Apply selected**
+for the ticked ones, or **Apply all** for every one the page shows that can
+be applied. A proposal
+marked *Changed since* cannot be applied, from the list or its own page. A
+batch applies each proposal on its own: one that is refused is named in the
+error and the rest are applied. **Review** opens a proposal on its own page,
+where it can also be discarded. The entry appears only while an editor has
+proposals to decide.
 
 ```php
 $target = ProposalTargets::resolve('nav:main:default'); // tree:{collection}:{site}, global:{handle}:{site}, term:{taxonomy}:{slug}:{site}, asset:{container}::{path}
