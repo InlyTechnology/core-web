@@ -33,8 +33,8 @@ final class EntryFields
     }
 
     /**
-     * The values a translation inherits (docs/drafts.md): the nearest
-     * origin's stored value per field. Empty for an entry without an origin.
+     * The values a translation inherits, as docs/drafts.md describes them.
+     * Empty for an entry without an origin.
      *
      * @return array<string, mixed>
      */
