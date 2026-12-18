@@ -19,16 +19,16 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 - **A translation's draft can now be refused for a value it inherits.**
   What it inherits is validated with it (see `docs/drafts.md`), so an
   inherited value that breaks one of its field's rules (a `max:` added
-  since it was written, say) refuses a push of the translation, a draft of
-  it from Core, or a publish of its draft, even when the push did not
-  change that field. Find it in the refusal: a `validation` error keyed
-  `fields.<handle>` for a field the push did not send (a `--publish` push
-  reports it as `not_published`). Fix the value on the page the
-  translation inherits it from, so that page's live version holds it:
-  save it in the CP and publish it if that page is live (or push its file
-  and publish the draft). Check with
-  `php artisan content:push --json --dry-run <path>`: the file's `status`
-  is no longer `refused`. Then push again.
+  since it was written, say) refuses a draft of the translation, from a
+  push or from Core, or its publish, even when the draft does not change
+  that field. Find it in the refusal: a `validation` error (keyed
+  `fields.<handle>` in `content:push --json`) for a field the draft did
+  not send. Fix the value on the page the translation inherits it from,
+  so the page itself, not a working copy of it, holds it: save it in the
+  CP or push its file alone (`content:push --json <its path>`), and
+  publish that draft if the page is live. Check with
+  `php artisan content:push --json --dry-run <path>`: the translation's
+  `status` is no longer `refused`. Then push it again.
 
 ## v0.55.0
 
