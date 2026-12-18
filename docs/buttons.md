@@ -73,9 +73,9 @@ site changes its options there rather than in a copy of the fieldset:
 
 - **variants**: the variants the site's component draws, key => label. One
   variant hides the field. Editors see it as **Style**: a row of buttons
-  while the labels fit beside the label field, a dropdown when they do not.
-- **inline**: adds **Type** (Button or Inline). The variant applies to a
-  button only.
+  while they fit the field on one row, a dropdown when they do not.
+- **inline**: adds **Type** (Button or Text link), a dropdown beside Style.
+  The variant applies to a button only.
 - **link_types**: which of `entry`, `url`, `email`, `tel`, `sms` and `asset`
   are offered. `sms` is off by default.
 - **entries_across_sites**: an entry link may pick another site's page, which

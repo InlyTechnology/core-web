@@ -8,10 +8,10 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
-- **A button's Style no longer overflows its row**: with long or many
-  variant labels its buttons stacked past the edge of the field. Style is
-  now a dropdown when the labels do not fit; it stores the same key. See
-  `docs/buttons.md`.
+- **A button's Style and Type no longer overflow their row**: buttons that
+  did not fit the field stacked into a column, past its edge with a long
+  label. Each is now a dropdown when its buttons do not fit one row; it
+  stores the same key. See `docs/buttons.md`.
 
 ## v0.56.0
 
