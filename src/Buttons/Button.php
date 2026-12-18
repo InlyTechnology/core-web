@@ -36,22 +36,23 @@ final class Button
     private const RESERVED = ['label', 'show_controls', 'button_type', 'variant', 'style', 'link_type', 'entry', 'query_string', 'url', 'email', 'tel', 'sms', 'asset', 'icon_left', 'icon_right', 'target_blank', 'attr_title', 'attr_aria', 'tracker_event'];
 
     /**
-     * A field's width in px in a button grid row of a page-builder set on a 1440px screen (a 560px row), and a
-     * button group's estimated width: 7px per `text-sm` character plus 34px of padding and border per button.
+     * A field's px width where it is narrowest at its span: the CP keeps the 12-column grid (32px gaps) down to a
+     * 32rem panel, taken here as a 480px grid after padding; narrower, every field is full width.
      */
-    private const FIELD_PX = [25 => 139, 33 => 185];
+    private const FIELD_PX = [25 => 96, 33 => 138];
 
     /**
-     * A button group while its buttons fit the field on one row, a dropdown otherwise: a group that does not fit
-     * stacks into a column, past the field's edge with a long label. Both store the option's key.
+     * Whether a field is a button group or a dropdown (see docs/buttons.md). A CP button is about 8px a
+     * `text-sm` character (measured 6–8) plus 34px of padding and border.
      *
      * @param  array<array-key, string>  $labels
+     * @return array{type: string, searchable?: false}
      */
-    private static function choice(array $labels, int $width): string
+    private static function choice(array $labels, int $width): array
     {
-        $px = array_sum(array_map(fn (string $label) => 7 * mb_strlen($label) + 34, $labels));
+        $px = array_sum(array_map(fn (string $label) => 8 * mb_strlen($label) + 34, $labels));
 
-        return $px <= self::FIELD_PX[$width] ? 'button_group' : 'select';
+        return $px <= self::FIELD_PX[$width] ? ['type' => 'button_group'] : ['type' => 'select', 'searchable' => false];
     }
 
     /** @return array<string, string> variant key => label */
@@ -148,12 +149,12 @@ final class Button
 
         if ($inline) {
             $width = $styled ? 25 : 33;
-            $fields[] = self::field('button_type', ['type' => self::choice(['Button', 'Text link'], $width), 'display' => 'Type', 'options' => ['button' => 'Button', 'inline' => 'Text link'], 'default' => 'button', 'width' => $width]);
+            $fields[] = self::field('button_type', [...self::choice(['Button', 'Text link'], $width), 'display' => 'Type', 'options' => ['button' => 'Button', 'inline' => 'Text link'], 'default' => 'button', 'width' => $width]);
         }
 
         if ($styled) {
             $width = $inline ? 25 : 33;
-            $fields[] = self::field('variant', array_filter(['type' => self::choice($variants, $width), 'display' => 'Style', 'options' => $variants, 'default' => array_key_first($variants), 'width' => $width, 'if' => $inline ? ['button_type' => 'equals button'] : null]));
+            $fields[] = self::field('variant', array_filter([...self::choice($variants, $width), 'display' => 'Style', 'options' => $variants, 'default' => array_key_first($variants), 'width' => $width, 'if' => $inline ? ['button_type' => 'equals button'] : null], fn (mixed $value) => $value !== null));
         }
 
         $core = self::coreLinks();

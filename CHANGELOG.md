@@ -10,8 +10,9 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 - **A button's Style and Type no longer overflow their row**: buttons that
   did not fit the field stacked into a column, past its edge with a long
-  label. Each is now a dropdown when its buttons do not fit one row; it
-  stores the same key. See `docs/buttons.md`.
+  label. Each is now a dropdown unless its labels are short enough to fit
+  on any screen, so the shipped Primary/Secondary Style is a dropdown too.
+  It stores the same key. See `docs/buttons.md`.
 
 ## v0.56.0
 
