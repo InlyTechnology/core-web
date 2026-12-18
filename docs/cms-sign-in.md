@@ -48,6 +48,7 @@ are stamped with something other than `core_user_id`, copy that value into
 |---|---|---|
 | Sign-in | `/admin/auth/login`, or any CP page a guest opens, redirects to `{core}/sso/cms?site=<key>&next=<path>`; Core hands back `GET /admin-sso?payload=…&signature=…&key_id=…&next=…` | Core's signature, `aud` = `CORE_CLIENT_ID`, expiry, purpose `cms_sso`, a `site` claim naming this site, the nonce spent here |
 | Confirm | `GET {core}/api/app/cms-sso/client/verify?site=<key>&payload=…&signature=…&key_id=…` on the client's token | Core re-reads the person's access and answers `{user_id, name, email, is_admin, cms_roles, purpose}`. Only a 403 `{"error": "not_admitted"}` strips the person; any other failure is a 503 that changes nothing |
+| Sign-out | Statamic's CP logout ends the CP session, then `POST {core}/api/app/cms-sso/client/sign-out-link` on the client's token, JSON body `{user_id, return}` with `return` = `{sign_in}?site=<key>`, and the browser is sent to the `url` Core answers | Core signs that one person out of Core too, and whoever signs in there next comes back to this CP. A Core that cannot answer or is older than the route, or an account without `core_user_id`, leaves the plain CP logout; an answer without a link on `CORE_URL` does too, and logs a warning |
 | Offboarding | Core posts `POST /api/core/cms-users/revoke`, sealed to the request (the `X-Core-*` headers, purpose `cms_revoke`), JSON body `{site, user_id, email}` | The account Core provisioned for that person is deleted, by a queued `ForgetCmsUserJob` |
 | Reconcile | `core:reconcile-cms-users` (nightly, `cms_sign_in.reconcile_schedule`) posts `{site, emails}` to `{core}/api/app/cms-users/client/reconcile` on the client's token | Deletes accounts whose person is gone from Core, strips the grant of those without CMS access, takes super from those no longer admins. Every verdict must be complete before anything changes; `--dry-run` reports only |
 
@@ -56,6 +57,11 @@ What the feature holds the CP to:
 - Password login, password reset, account activation, registration and
   passkey login are refused, in the CP and on the front end
   (`RedirectCpLoginToCore`, a global middleware).
+- Signing out of the CP signs out of Core too. Without it the next visit
+  to the login page would go through Core, which still knows the person,
+  and sign them straight back in: on a shared computer the next person
+  would get the previous one's access. Signing out while impersonating
+  someone in the CP names that person, so Core signs nobody out.
 - An expired CP session never asks for a password: Statamic's CP auth is
   switched off per request, so the session timer sends the browser to the
   login page, and from there through Core back to the page it was on.
@@ -96,4 +102,5 @@ through `content:login` and `content:pull` / `core:pull`, not through a
 connection to the production Core.
 
 Core serves the other half: `/sso/cms`, the confirm and reconcile routes and
-the offboarding notices. Its paths are `cms_sign_in.core.*`.
+the offboarding notices are the project's, the sign-out link is inly-core's
+own. Its paths are `cms_sign_in.core.*`.
