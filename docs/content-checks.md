@@ -12,7 +12,7 @@ package's values.
 
 | Check | Finds | Fix |
 |---|---|---|
-| `own-url-links` | Links to the site's own pages typed as URLs, in entries and navigation trees: they break when a slug changes | A Bard link (keeping its query and anchor) or a `link` field becomes an entry reference, in a draft; a menu item picks the entry, in a proposal. Other fields are named for an editor |
+| `own-url-links` | Links to the site's own pages typed as URLs, in entries and navigation trees: they break when a slug changes | A Bard link (keeping its query and anchor) or a `link` field becomes an entry reference, in a draft; a menu item picks the entry, in a proposal, where the navigation may hold it ([Proposals](drafts.md#proposals)). Other fields are named for an editor |
 | `archived-links` | Links into web archives and search caches instead of the pages themselves, in entries, globals and navigation trees (hosts in [Archived links](#archived-links)) | When the archived address is one of the site's own pages, fixed as `own-url-links` fixes it, and a global's link in a proposal. Another site's page, an own path with no entry, or an address written in text is named for an editor, with the address the archive copied |
 | `dead-targets` | Entry and asset references to things that no longer exist, and menu items whose entry is gone | None: which page or file takes their place is an editor's call |
 | `seo-gaps` | Published pages without a meta description, or with a title or description longer than a result shows (fields and lengths in `checks.seo`, Peak SEO's by default) | None generic; a source can draft the text |

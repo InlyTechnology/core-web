@@ -29,6 +29,12 @@ abstract class TreeTarget implements ProposalTarget
     /** @return list<string> the collections a branch's entry may come from */
     abstract protected function collections(): array;
 
+    /** Whether a branch's entry may be on another site than the tree's (a navigation with "Select across sites"). */
+    protected function holdsOtherSites(): bool
+    {
+        return false;
+    }
+
     /** @return list<string>|null the handles a branch's `data` may hold; null when a branch holds none */
     protected function dataFields(): ?array
     {
@@ -115,7 +121,9 @@ abstract class TreeTarget implements ProposalTarget
                 // A branch the tree holds already stays, even when its entry is gone: that is the editor's to clear.
                 $kept = ! $entry && (in_array((string) $branch['entry'], $this->held, true) || in_array((string) $branch['entry'], $this->expected, true));
 
-                if (! $kept && (! $entry || ! in_array($entry->collectionHandle(), $this->collections(), true) || $entry->locale() !== $this->tree()->locale())) {
+                $allowedSite = $this->holdsOtherSites() || ($entry && $entry->locale() === $this->tree()->locale());
+
+                if (! $kept && (! $entry || ! in_array($entry->collectionHandle(), $this->collections(), true) || ! $allowedSite)) {
                     $errors["{$at}.entry"][] = "No entry `{$branch['entry']}` this tree can hold.";
                 } elseif (isset($seen[(string) $branch['entry']])) {
                     $errors["{$at}.entry"][] = "The entry `{$branch['entry']}` is in the tree twice.";

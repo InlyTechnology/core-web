@@ -95,7 +95,7 @@ class OwnUrlLinks extends Check
             $at = ltrim("{$prefix}.{$index}", '.');
             $resolved = filled($branch['url'] ?? null) && blank($branch['entry'] ?? null) ? SiteLinks::resolve((string) $branch['url'], $site) : null;
 
-            if ($resolved !== null && $this->navHolds($handle, $resolved['entry'])) {
+            if ($resolved !== null && $this->navHolds($handle, $site, $resolved['entry'])) {
                 $findings[] = new Finding(
                     check: $this->key(),
                     subject: "nav:{$handle}:{$site}",
