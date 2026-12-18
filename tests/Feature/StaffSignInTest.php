@@ -62,7 +62,8 @@ class StaffSignInTest extends CmsSignInTestCase
 
                 return Http::response(['keys' => [[
                     'kty' => 'EC', 'crv' => 'P-256', 'use' => 'sig', 'alg' => 'ES256', 'kid' => $kid,
-                    'x' => self::b64($ec['x']), 'y' => self::b64($ec['y']),
+                    // OpenSSL drops a coordinate's leading zero bytes; a JWK carries all 32, so an unpadded one fails about one key in 128.
+                    'x' => self::b64(str_pad($ec['x'], 32, "\x00", STR_PAD_LEFT)), 'y' => self::b64(str_pad($ec['y'], 32, "\x00", STR_PAD_LEFT)),
                 ]]]);
             },
             self::ISSUER.'/oidc/token' => $token ?? fn () => Http::response(['id_token' => $this->idToken(), 'token_type' => 'Bearer']),
