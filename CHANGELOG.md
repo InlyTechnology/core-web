@@ -6,7 +6,7 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
-## Unreleased
+## v0.56.1
 
 - **A button's Style and Type no longer overflow their row**: buttons that
   did not fit the field stacked into a column, past its edge with a long
