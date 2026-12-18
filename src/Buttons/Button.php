@@ -356,7 +356,7 @@ final class Button
 
         $current = Site::current();
 
-        if ($entry instanceof Entry && ! config('core-web.buttons.entries_across_sites')) {
+        if ($entry instanceof Entry) {
             $entry = $entry->in($current->handle()) ?? $entry;
         }
 

@@ -78,8 +78,9 @@ site changes its options there rather than in a copy of the fieldset:
 - **link_types**: which of `entry`, `url`, `email`, `tel`, `sms` and `asset`
   are offered. `sms` is off by default.
 - **entries_across_sites**: an entry link may pick another site's page, which
-  keeps that site's host when it has one of its own. Otherwise an entry links
-  its localization on the current site; a draft links nowhere.
+  keeps that site's host when it has one of its own. With it on or off, an
+  entry links its localization on the current site where it has one, so a
+  translation's buttons follow its language; a draft links nowhere.
 - **icons**: `true` adds an icon before and after the label, under
   **Advanced options**; off by default. An icon is a name typed in (`car`;
   a leading `fa-` is dropped), which the site's button draws with its icon
