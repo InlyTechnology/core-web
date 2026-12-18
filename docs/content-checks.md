@@ -5,7 +5,10 @@ and where the fix is mechanical, fix it as a draft or a proposal an editor
 publishes. They run nightly (`checks.schedule`) or with
 `php artisan content:check [check…] [--json]`; each check's latest findings
 are kept (`checks.disk`, `checks.path`) for the `content_checks` dashboard
-widget and for sources (Core AI) to read without running a check.
+widget and for sources (Core AI) to read without running a check. On Laravel
+Cloud they are kept in the private bucket unless the site names a disk. A
+site's `checks` block names only the keys it changes; the rest keep the
+package's values.
 
 | Check | Finds | Fix |
 |---|---|---|

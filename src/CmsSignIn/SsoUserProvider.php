@@ -4,6 +4,8 @@ namespace Inly\CoreWeb\CmsSignIn;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Inly\CoreWeb\ContentSync\RemoteSite;
+use Inly\CoreWeb\CoreWebServiceProvider;
+use Inly\CoreWeb\StaffSignIn\StaffAccounts;
 use Statamic\Auth\UserProvider;
 use Statamic\Contracts\Auth\User as UserContract;
 
@@ -13,7 +15,8 @@ use Statamic\Contracts\Auth\User as UserContract;
  * session, remember-me cookie or impersonation can carry it; and no
  * credentials resolve at all, which refuses password sign-in, password reset
  * and account activation wherever Statamic offers them. The hand-off route
- * logs its account in directly and needs neither.
+ * logs its account in directly and needs neither. With `staff_sign_in` on,
+ * the accounts staff sign-in made resolve too.
  */
 class SsoUserProvider extends UserProvider
 {
@@ -35,6 +38,10 @@ class SsoUserProvider extends UserProvider
 
         if (! $user instanceof UserContract) {
             return null;
+        }
+
+        if (CoreWebServiceProvider::enabled('staff_sign_in') && StaffAccounts::isStaffAccount($user)) {
+            return $user;
         }
 
         return app(CmsUsers::class)->isProvisioned($user) || (LocalSignIn::applies() && LocalSignIn::isMirrored($user) && RemoteSite::fromStorage() !== null) ? $user : null;

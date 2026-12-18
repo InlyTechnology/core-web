@@ -16,6 +16,59 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   next comes back to the CP. It falls back to the plain CP logout when
   Core cannot give one (a Core older than the route included). Needs the inly-core release with
   `/api/app/cms-sso/client/sign-out-link`. See `docs/cms-sign-in.md`.
+- **Adding a passkey on Laravel Cloud no longer answers 500**: with
+  `features.cloud` on, `php artisan migrate` creates Statamic's `webauthn`
+  table where it is missing. See `docs/laravel-cloud.md`.
+
+### Upgrade notes
+
+- **A site's own `*_statamic_webauthn_table` migration can fail
+  `migrate`** wherever core-web's new migration runs first, since both
+  create the table. Find it with
+  `find database/migrations -name '*webauthn*'` and delete it, whether it
+  has run or not: core-web's migration creates the table, or skips it where
+  it exists. Verify that the `find` prints nothing.
+
+## v0.54.0
+
+- **Staff sign-in** (`features.staff_sign_in`, off by default): Inly's
+  people sign into the control panel through core-auth, if
+  they hold the `developer` grant for the site. It needs
+  `CORE_SIGN_IN_CLIENT_ID` and `CORE_SIGN_IN_SECRET`; the two `users`
+  columns it stores on an account come with a migration it loads, so run
+  `php artisan migrate` after switching it on. See `docs/staff-sign-in.md`.
+
+## v0.53.0
+
+- **On Laravel Cloud, content check findings are kept in the private
+  bucket** (`cloud.uploads_disk`) when the site names no `checks.disk`,
+  where they went to a container's own disk: lost on every deploy, and the
+  nightly run's container is not the one the CP's widget reads. A disk the
+  site chose is kept.
+- **A site's `checks` block keeps the package's values for the keys it
+  leaves out**, one group deep, as `seo`, `consent` and `buttons` do: a site
+  that set only `disk` lost the schedule (so `content:check` never ran), the
+  checks list and the SEO fields. `checks.checks` and `checks.collections`
+  are the site's own, taken whole.
+
+## v0.52.0
+
+- **`hosts.redirect_variants`** (off by default) answers a request on the
+  `www` or bare variant of a site's host with a 301 to that host, keeping
+  the path and query: a domain Core Cloud adds to an environment has no
+  `www` redirect of its own. See `docs/domains.md#one-host-per-site`.
+- **`CoreDomains::url($surface, $fallback)`** gives a site's base URL in a
+  config file `resources/sites.yaml` reads: `SITE_URL_<SURFACE>`, else the domain
+  Core Cloud adds as `CORE_DOMAIN_<SURFACE>`, else the fallback. See
+  `docs/domains.md#a-domain-per-site`.
+- **`Alternates::for($page)`** lists, for a language switcher, every site in
+  the current site's group with the page's URL in each, or that site's home
+  where it has no published translation. The head's and the sitemap's
+  hreflang links are picked from the same localizations. See
+  `docs/statamic-helpers.md#language-versions`.
+- **`/favicon.ico` answers with the icon of the site at the address asked**,
+  where every domain got the default site's: on an install with a site per
+  domain, each domain now shows its own. See `docs/favicons.md#what-it-serves`.
 - **A site rule: pictures say which sizes they need.** Site-ci's gate fails
   an `<x-core-img>` or `<x-core-media>` in `resources/views` that has
   neither `widths` nor `width`: under a CDN origin such a picture has no

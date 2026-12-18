@@ -13,11 +13,13 @@ shares with the backoffice under the backoffice's own names:
 | `CORE_CONTENT_ENVIRONMENT` | `content.environment` | The environment a draft or publish must be sealed for, when the site runs in another `APP_ENV` than its Core (a live site on `APP_ENV=staging` paired with production Core sets `production`). Empty is `app()->environment()` |
 | `CORE_CONTENT_CONNECTOR_ID` | `content.connector_id` | The id of the Core connector that holds the site's pairing; content pings go to `{core}/webhooks/connectors/{id}`. Empty sends none |
 | `CORE_CMS_SITE` | `cms_sign_in.site` | This site's key among the CMS sites its Core signs into; `production` when unset |
+| `CORE_SIGN_IN_CLIENT_ID` / `CORE_SIGN_IN_SECRET` | `staff_sign_in.client_id` / `staff_sign_in.client_secret` | The site's client at core-auth and its secret (see [Staff sign-in](staff-sign-in.md)) |
 | `CORE_MEDIA_LAYER` | `media.layer.enabled` | `false` on a server set up before the site is live (staging while the content is built): it writes the bucket directly. Remove it at go-live. On a Laravel Cloud bucket the layer is off unless this is `true` |
 | `CORE_MEDIA_KEY` / `CORE_MEDIA_SECRET` | `media.bucket.key` / `media.bucket.secret` | The bucket key of a server that serves the asset disks from the bucket. Not needed locally, nor on Laravel Cloud with a bucket attached (see [Media](media.md)) |
 | `LARAVEL_CLOUD_DISK_CONFIG` | `media.bucket.cloud` | Set by Laravel Cloud, never by hand: its attached buckets, used when no key is set (see [On Laravel Cloud](media.md#on-laravel-cloud)) |
 | `CORE_PUBLIC_DISK` | `media.bucket.cloud_disk` | The Cloud disk the asset disks use on Laravel Cloud, when not `media` (the public bucket Core Cloud attaches to a website; see [On Laravel Cloud](media.md#on-laravel-cloud)) |
 | `CORE_CDN_BASE_URL` | `media.bucket.cdn_url` | Set by Core Cloud's CDN integration: the CDN in front of the Cloud bucket, the files' URL when the site commits no `media.bucket.url` (see [On Laravel Cloud](media.md#on-laravel-cloud)) |
+| `SITE_URL_<SURFACE>` / `CORE_DOMAIN_<SURFACE>` | — | Read by `CoreDomains::url()` in a site's own config: a site's URL, or the bare hostname Core Cloud sets for a domain added with that surface (see [Domains](domains.md#a-domain-per-site)) |
 | `CORE_SNAPSHOT_STORE` | `snapshots.store_driver` | `file` (default) or `database`: what the `snapshots` store is (see [Where snapshots live](where-snapshots-live.md)) |
 
 `config/core-web.php`:
@@ -41,6 +43,9 @@ shares with the backoffice under the backoffice's own names:
 | `snapshots.uncacheable_while_degraded` | `true` | Push `UncacheableWhileDegraded` onto `statamic.web` |
 | `sitemaps.enabled` / `sitemaps.name` | `true` / `core.sitemap` | Register `/sitemap-core-{type}.xml` |
 | `sitemaps.middleware` | `['web', StaticCache::class]` | Statically cached like the site's pages |
+| `hosts.redirect_variants` | `false` | 301 a `GET` or `HEAD` request on the `www` or bare variant of a site's host to that host (see [Domains](domains.md#one-host-per-site)) |
+| `hosts.environments` | `null` | Where it runs; `null` is every environment but `local` and `testing` |
+| `hosts.except` | `['api/*']` | Paths it leaves alone, besides the control panel and Statamic's action routes; the site's list replaces it whole |
 | `features.chat` | `false` | Switch on the chat relay (see [Chat](chat.md)) |
 | `chat.agents` | `[]` | Core agent key (a lowercase slug) => the site's `ChatContext` class, or `null` for an agent that takes no context. Any other agent is a 404 |
 | `chat.path` | `api/app/chat` | Core's stock chat route |
@@ -80,4 +85,9 @@ shares with the backoffice under the backoffice's own names:
 | `cms_sign_in.path` / `.name` / `.middleware` | `admin-sso` / `core-web.cms-sign-in` / `['web', 'throttle:core-web.cms-sign-in']` | The hand-off route, always in `web` (it signs into a session); `rate_limit` (10) a minute per address |
 | `cms_sign_in.revoke.*` | `api/core/cms-users/revoke`, `core-web.cms-users.revoke`, `['throttle:120,1']` | The offboarding route, outside the `web` group |
 | `cms_sign_in.reconcile_schedule` | `45 3 * * *` | When `core:reconcile-cms-users` runs; `null` schedules nothing |
+| `features.staff_sign_in` | `false` | Switch on staff sign-in (see [Staff sign-in](staff-sign-in.md)) |
+| `staff_sign_in.issuer` | `CORE_SIGN_IN_ISSUER`, else `https://auth.inlycore.com` | core-auth |
+| `staff_sign_in.session_hours` / `.idle_hours` | `8` / `24` | A staff session's length; how long an account it made is kept after its last sign-in |
+| `staff_sign_in.prune_schedule` | `17 */6 * * *` | When `core-web:prune-staff-accounts` runs; `null` schedules nothing |
+| `staff_sign_in.rate_limit` / `.timeout` | `10` / `10` | Sign-ins a minute from one address; seconds to wait for core-auth |
 | `cms_sign_in.core.*` | `/sso/cms`, `/api/app/cms-sso/client/verify`, `/api/app/cms-users/client/reconcile` | Core's paths |

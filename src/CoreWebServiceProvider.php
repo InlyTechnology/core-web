@@ -75,6 +75,7 @@ use Inly\CoreWeb\Drafts\StatamicContentSchema;
 use Inly\CoreWeb\Drafts\StoredValues;
 use Inly\CoreWeb\Favicons\CpFavicon;
 use Inly\CoreWeb\Forms\CoreForms;
+use Inly\CoreWeb\Hosts\RedirectHostVariants;
 use Inly\CoreWeb\Live\CoreLive;
 use Inly\CoreWeb\Mail\MailSender;
 use Inly\CoreWeb\Media\CheckMediaCommand;
@@ -100,6 +101,8 @@ use Inly\CoreWeb\Snapshots\SnapshotRegistry;
 use Inly\CoreWeb\Snapshots\SnapshotStore;
 use Inly\CoreWeb\Snapshots\UncacheableWhileDegraded;
 use Inly\CoreWeb\Snapshots\WarmSnapshotsCommand;
+use Inly\CoreWeb\StaffSignIn\EndStaffSessions;
+use Inly\CoreWeb\StaffSignIn\PruneStaffAccountsCommand;
 use Inly\CoreWeb\StaticCaching\DefaultStrategy;
 use Inly\CoreWeb\StaticCaching\GuardedApplicationCacher;
 use Inly\CoreWeb\StaticCaching\SiteScopedInvalidator;
@@ -233,6 +236,7 @@ class CoreWebServiceProvider extends ServiceProvider
             if (self::enabled('cloud') && CloudDefaults::onCloud()) {
                 CloudDefaults::keepUploadsInPrivateBucket($this->app['config']);
                 CloudDefaults::keepProposalsInPrivateBucket($this->app['config']);
+                CloudDefaults::keepCheckFindingsInPrivateBucket($this->app['config']);
             }
 
             MailSender::apply($this->app);
@@ -254,6 +258,10 @@ class CoreWebServiceProvider extends ServiceProvider
                 $this->mergeSsoUserProvider();
             }
 
+            if (! $merged && self::enabled('staff_sign_in')) {
+                config(['core-web.staff_sign_in' => array_replace($this->packageDefaults()['staff_sign_in'], (array) config('core-web.staff_sign_in'))]);
+            }
+
             if (! $merged && self::enabled('consent')) {
                 $this->mergeGroupDefaults('consent', ['vendors', 'sites']);
             }
@@ -263,12 +271,22 @@ class CoreWebServiceProvider extends ServiceProvider
                 $this->mergeSocialDefaults();
             }
 
+            // A site that sets only `disk` or `schedule` keeps the checks that run and the SEO fields they read.
+            if (! $merged && self::enabled('checks')) {
+                $this->mergeGroupDefaults('checks', ['checks', 'collections']);
+            }
+
             if (! $merged && self::enabled('favicons')) {
                 $this->mergeGroupDefaults('favicons', []);
             }
 
             if (! $merged && self::enabled('buttons')) {
                 $this->mergeGroupDefaults('buttons', ['variants', 'link_types', 'core_links']);
+            }
+
+            // A site that sets only `redirect_variants` keeps the other keys' defaults.
+            if (! $merged) {
+                $this->mergeGroupDefaults('hosts', ['except']);
             }
 
             if (! $merged && self::enabled('search')) {
@@ -485,6 +503,10 @@ class CoreWebServiceProvider extends ServiceProvider
             $this->bootCmsSignIn();
         }
 
+        if (self::enabled('staff_sign_in')) {
+            $this->bootStaffSignIn();
+        }
+
         if (self::enabled('content_sync')) {
             $this->bootContentSync();
         }
@@ -513,6 +535,8 @@ class CoreWebServiceProvider extends ServiceProvider
         }
 
         if (self::enabled('cloud')) {
+            // The passkeys table eloquent users need and a hand-written users migration lacks, run by the site's own `migrate`.
+            $this->loadMigrationsFrom(__DIR__.'/../database/cloud-users-migrations');
             $this->commands([ImportContentCommand::class, ImportStepCommand::class, AssetMetaCommand::class, EntryOrderCommand::class, DeployCommand::class, ScheduledEntriesCommand::class]);
 
             if ($this->app->runningInConsole()) {
@@ -565,6 +589,11 @@ class CoreWebServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole() && collect(array_keys((array) config('core-web.features')))->contains(fn (string $feature): bool => self::enabled($feature))) {
             $this->commands([DoctorCommand::class]);
+        }
+
+        // Global and appended: after TrustProxies, so a proxy's forwarded host counts, and before every route's middleware (docs/domains.md#one-host-per-site).
+        if (filter_var(config('core-web.hosts.redirect_variants'), FILTER_VALIDATE_BOOLEAN)) {
+            $this->app->make(HttpKernel::class)->pushMiddleware(RedirectHostVariants::class);
         }
 
         // Whatever the switch: a site's own routes name the alias, and an unknown alias fails every request, refusals included.
@@ -759,6 +788,29 @@ class CoreWebServiceProvider extends ServiceProvider
 
         if (is_string($cron = config('core-web.cms_sign_in.reconcile_schedule')) && $cron !== '') {
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core:reconcile-cms-users')
+                ->cron($cron)
+                ->withoutOverlapping());
+        }
+    }
+
+    private function bootStaffSignIn(): void
+    {
+        $this->loadRoutesFrom(__DIR__.'/../routes/staff-sign-in.php');
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'core-web');
+        // The users columns it stores on an account, run by the site's own `migrate`, the deploy's included.
+        $this->loadMigrationsFrom(__DIR__.'/../database/staff-sign-in-migrations');
+        $this->commands([PruneStaffAccountsCommand::class]);
+
+        RateLimiter::for('core-web.staff-sign-in', fn (Request $request) => Limit::perMinute(max(1, (int) config('core-web.staff_sign_in.rate_limit', 10)))
+            ->by(ClientAddress::key($request)));
+
+        // Statamic defines the CP group when it boots; first in it, so a session it ends meets the CP's own sign-in check. In `web` too, for the front end's routes on the same guard.
+        Statamic::booted(fn () => $this->app->make(Router::class)
+            ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
+            ->pushMiddlewareToGroup('web', EndStaffSessions::class));
+
+        if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {
+            $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core-web:prune-staff-accounts')
                 ->cron($cron)
                 ->withoutOverlapping());
         }

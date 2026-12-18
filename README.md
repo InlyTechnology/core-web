@@ -73,10 +73,12 @@ One page per feature, in [`docs/`](docs):
 - [Content checks](docs/content-checks.md)
 - [Control panel link](docs/control-panel-link.md)
 - [CMS sign-in](docs/cms-sign-in.md)
+- [Staff sign-in](docs/staff-sign-in.md)
 - [Content pull](docs/content-pull.md)
 - [Content push](docs/content-push.md)
 - [Mail sender](docs/mail-sender.md)
 - [Laravel Cloud](docs/laravel-cloud.md)
+- [Domains](docs/domains.md)
 - [Cookie consent](docs/cookie-consent.md)
 - [SEO](docs/seo.md)
 - [Favicons](docs/favicons.md)
@@ -94,7 +96,7 @@ composer test     # PHPUnit
 composer format   # Pint
 ```
 
-CI runs the suite and `pint --test` on every push and pull request.
+CI runs the suite and `pint --test` on pushes to main, on pull requests, and daily on main.
 
 ## Releasing
 
