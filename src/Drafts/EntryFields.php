@@ -34,9 +34,9 @@ final class EntryFields
 
     /**
      * What a translation shows for a field it does not hold: the nearest
-     * origin's stored value, walked as the CP's form walks it (no collection
-     * cascade or computed values; a root entry's nulls are no value). Empty
-     * for an entry without an origin.
+     * origin's stored value, walked as the CP's form walks it but without the
+     * computed values it adds (no collection cascade; a root entry's nulls
+     * are no value). Empty for an entry without an origin.
      *
      * @return array<string, mixed>
      */

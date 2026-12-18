@@ -175,6 +175,7 @@ class TranslationDraftTest extends TestCase
             $this->fail('The origin\'s title over the rule was taken.');
         } catch (ValidationException $e) {
             $this->assertSame(['fields.title'], array_keys($e->errors()));
+            $this->assertStringContainsString('3', $e->errors()['fields.title'][0], 'Refused by the rule, not as missing.');
         }
     }
 

@@ -18,9 +18,9 @@ rather than change a live entry.
 - Values are validated against the blueprint, values their field conditions
   hide are left out (`FieldConditions`, a port of the CP's), and `dry_run`
   checks without saving.
-- A translation is validated with what it inherits, as the CP's form
-  shows it (stored values, without computed ones): a field it does not
-  hold counts as its nearest origin's value, so one that inherits its
+- A translation is validated with what it inherits: a field it does not
+  hold counts as its nearest origin's stored value (the CP's form also
+  adds computed values; a draft does not), so one that inherits its
   title needs no title of its own, field conditions and `published_with`
   see the inherited values, and every rule applies to them (an origin's
   value a rule refuses refuses the translation's draft too, keyed by that
