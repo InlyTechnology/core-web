@@ -56,6 +56,17 @@ The site does its half once:
   `foreignUuid`: on `sessions`, or the first sign-in fails writing a uuid
   into a bigint, and in the tables `php please auth:migration` writes, or
   Postgres refuses their foreign keys.
+- Passkeys: eloquent users keep them in Statamic's `webauthn` table
+  (`statamic.users.tables.webauthn`); without it, adding one answers 500.
+  The feature brings a migration,
+  `2026_12_18_000000_create_core_web_webauthn_table`, run by the site's own
+  `php artisan migrate`, that creates it where users are eloquent and the
+  table does not exist yet. A database that migrated while users were files
+  keeps it as run and gets no table: delete its row from `migrations` and
+  migrate again. Statamic writes a `*_statamic_webauthn_table` migration of
+  its own (`php please auth:migration`, and an update script) that creates
+  the same table unconditionally and fails `migrate` wherever core-web's
+  ran first: delete it.
 - Give the `users` table a column for every key the site stores on a user
   (an SSO site's `core_user_id`, `core_web_live_user_id` where a local
   checkout signs in through the live site, for instance): eloquent users
@@ -88,7 +99,8 @@ The site does its half once:
   the `low` queue (the table above).
 - With `features.cms_sign_in`: run `php please auth:migration` (the
   `role_user` and `group_user` tables eloquent users write roles and groups
-  to), keep the CP provider on the `statamic` driver with its `model` set,
+  to) and delete the webauthn migration it writes (see Passkeys above),
+  keep the CP provider on the `statamic` driver with its `model` set,
   and turn on Cloud's scheduler for `core:reconcile-cms-users`.
 - Search: a `local` index is a file on each container's disk. Each
   container builds its own whole index in the request that first searches

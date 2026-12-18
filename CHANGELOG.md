@@ -6,6 +6,21 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Adding a passkey on Laravel Cloud no longer answers 500**: with
+  `features.cloud` on, `php artisan migrate` creates Statamic's `webauthn`
+  table where it is missing. See `docs/laravel-cloud.md`.
+
+### Upgrade notes
+
+- **A site's own `*_statamic_webauthn_table` migration can fail
+  `migrate`** wherever core-web's new migration runs first, since both
+  create the table. Find it with
+  `find database/migrations -name '*webauthn*'` and delete it, whether it
+  has run or not: core-web's migration creates the table, or skips it where
+  it exists. Verify that the `find` prints nothing.
+
 ## v0.54.0
 
 - **Staff sign-in** (`features.staff_sign_in`, off by default): Inly's
