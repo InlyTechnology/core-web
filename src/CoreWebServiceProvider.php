@@ -682,7 +682,7 @@ class CoreWebServiceProvider extends ServiceProvider
             $count = $user === null ? 0 : app(Proposals::class)->openCountFor($user);
 
             if ($count > 0) {
-                $nav->content(__('Proposals')." ({$count})")->route('core-web.proposals.index')->icon('git-pull-request');
+                $nav->content(__('Proposals')." ({$count})")->route('core-web.proposals.index')->icon('git');
             }
         });
     }

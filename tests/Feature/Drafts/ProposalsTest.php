@@ -27,6 +27,7 @@ use Statamic\Facades\Nav;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
+use Statamic\Statamic;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 
 class ProposalsTest extends TestCase
@@ -713,6 +714,85 @@ class ProposalsTest extends TestCase
         $this->actingAs($editor)->post(cp_route('core-web.proposals.apply', $result['id']))->assertRedirect(cp_route('core-web.proposals.index'));
 
         $this->assertSame($this->pages['team'], Nav::find('main')->in('default')->tree()[0]['entry']);
+    }
+
+    public function test_the_list_shows_each_proposals_changes_and_applies_one_from_the_list(): void
+    {
+        $nav = NavTarget::make('main', 'default');
+        $navProposal = $this->proposals()->propose($this->author(), $nav, [['entry' => $this->pages['team']]], Proposals::base($nav));
+        $global = GlobalTarget::make('settings', 'default');
+        $this->proposals()->propose($this->author(), $global, ['phone' => '456'], Proposals::base($global));
+        $editor = $this->user('eva@example.com');
+
+        $this->actingAs($editor)->get(cp_route('core-web.proposals.index'))->assertOk()
+            ->assertSeeInOrder(['Team', 'Added'])
+            ->assertSeeInOrder(['123', '456'])
+            ->assertSee('formaction="'.cp_route('core-web.proposals.apply', $navProposal['id']).'"', false)
+            ->assertSee('Apply all (2)');
+
+        $this->actingAs($editor)->post(cp_route('core-web.proposals.apply', $navProposal['id']))->assertRedirect(cp_route('core-web.proposals.index'));
+
+        $this->assertSame($this->pages['team'], Nav::find('main')->in('default')->tree()[0]['entry']);
+        $this->assertSame('123', GlobalSet::find('settings')->in('default')->get('phone'), 'Applying one leaves the rest open.');
+    }
+
+    public function test_an_editor_applies_the_ticked_proposals_in_one_go(): void
+    {
+        $nav = NavTarget::make('main', 'default');
+        $navProposal = $this->proposals()->propose($this->author(), $nav, [['entry' => $this->pages['team']]], Proposals::base($nav));
+        $global = GlobalTarget::make('settings', 'default');
+        $globalProposal = $this->proposals()->propose($this->author(), $global, ['phone' => '456'], Proposals::base($global));
+
+        $this->actingAs($this->user('eva@example.com'))
+            ->post(cp_route('core-web.proposals.apply-many'), ['ids' => [$globalProposal['id']], 'listed' => [$navProposal['id'], $globalProposal['id']]])
+            ->assertRedirect(cp_route('core-web.proposals.index'))
+            ->assertSessionHas('success', '1 proposal applied');
+
+        $this->assertSame('456', GlobalSet::find('settings')->in('default')->get('phone'));
+        $this->assertSame(Proposal::OPEN, $this->proposals()->find($navProposal['id'])->status, 'Only the ticked one is applied.');
+    }
+
+    public function test_apply_all_applies_what_the_list_showed_and_reports_what_was_refused(): void
+    {
+        $nav = NavTarget::make('main', 'default');
+        $navProposal = $this->proposals()->propose($this->author(), $nav, [['entry' => $this->pages['team']]], Proposals::base($nav));
+        $global = GlobalTarget::make('settings', 'default');
+        $globalProposal = $this->proposals()->propose($this->author(), $global, ['phone' => '456'], Proposals::base($global));
+        GlobalSet::find('settings')->in('default')->data(['phone' => '789'])->save();
+
+        $this->actingAs($this->user('eva@example.com'))
+            ->post(cp_route('core-web.proposals.apply-many'), ['all' => '1', 'listed' => [$navProposal['id'], $globalProposal['id'], 'not-an-id']])
+            ->assertRedirect(cp_route('core-web.proposals.index'))
+            ->assertSessionHas('success', '1 proposal applied')
+            ->assertSessionHas('error', fn (string $error) => str_starts_with($error, 'Not applied: Settings'));
+
+        $this->assertSame($this->pages['team'], Nav::find('main')->in('default')->tree()[0]['entry']);
+        $this->assertSame('789', GlobalSet::find('settings')->in('default')->get('phone'), 'A proposal whose target moved on is refused.');
+    }
+
+    public function test_a_batch_skips_proposals_the_editor_may_not_edit(): void
+    {
+        $global = GlobalTarget::make('settings', 'default');
+        $proposal = $this->proposals()->propose($this->author(), $global, ['phone' => '456'], Proposals::base($global));
+
+        $this->actingAs($this->user('ola@example.com', super: false))
+            ->post(cp_route('core-web.proposals.apply-many'), ['ids' => [$proposal['id']]])
+            ->assertSessionMissing('success');
+
+        $this->assertSame('123', GlobalSet::find('settings')->in('default')->get('phone'));
+    }
+
+    public function test_the_proposals_nav_icon_is_one_statamic_has(): void
+    {
+        $this->withRealNav();
+        $global = GlobalTarget::make('settings', 'default');
+        $this->proposals()->propose($this->author(), $global, ['phone' => '456'], Proposals::base($global));
+        $this->actingAs($this->user('eva@example.com'));
+
+        $item = CpNav::build()->flatMap(fn (array $section) => $section['items'])->first(fn ($item) => str_starts_with($item->display(), 'Proposals'));
+        $icons = dirname((new \ReflectionClass(Statamic::class))->getFileName(), 2).'/resources/svg/icons/';
+
+        $this->assertFileExists($icons.$item->icon().'.svg', 'An icon Statamic lacks shows as no icon at all.');
     }
 
     public function test_an_editor_discards_a_proposal_in_the_cp(): void
