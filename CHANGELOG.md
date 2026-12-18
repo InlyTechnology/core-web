@@ -16,7 +16,7 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   next comes back to the CP. It falls back to the plain CP logout when
   Core cannot give one (a Core older than the route included). Needs the inly-core release with
   `/api/app/cms-sso/client/sign-out-link`. See `docs/cms-sign-in.md`.
-- **With `buttons.entries_across_sites` on, a button still links the
+- **With `buttons.entries_across_sites` on, a button now links the
   page's translation on the current site.** It used to link the page as
   picked, so a translation's buttons kept the origin's language until an
   editor picked them again. See `docs/buttons.md`.
@@ -39,7 +39,9 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   still a draft is no longer drawn. Find the setting with
   `grep -rn entries_across_sites config/`; where it is on, open each
   translated page and check that every button is drawn and links the page
-  it should.
+  it should. A button meant to stay in another language becomes a `url`
+  link to that page; a button hidden by a draft translation comes back
+  once that translation is published.
 
 ## v0.54.0
 
