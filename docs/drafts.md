@@ -18,6 +18,11 @@ rather than change a live entry.
 - Values are validated against the blueprint, values their field conditions
   hide are left out (`FieldConditions`, a port of the CP's), and `dry_run`
   checks without saving.
+- A translation is validated as the CP shows it: a field it does not hold
+  counts as its origin's value, so a translation that inherits its title is
+  drafted without one. Only the fields sent are written, so it keeps
+  inheriting the rest, and a field sent empty is removed from it and
+  inherits the origin's value again.
 - `publish()` makes the draft live, whoever holds it, for an author allowed
   to publish the entry, and records the publisher on the revision; `read()`
   returns it with who holds it.
