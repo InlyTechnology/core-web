@@ -61,7 +61,7 @@ site changes its options there rather than in a copy of the fieldset:
 
 'buttons' => [
     'variants' => ['primary' => 'Primary', 'secondary' => 'Secondary', 'cta' => 'Call to action'],
-    'inline' => true,                                   // "Inline": a text link instead of a button
+    'inline' => true,                                   // "Text link": a link instead of a button
     'link_types' => ['entry', 'url', 'email', 'tel', 'sms', 'asset'],
     'core_links' => [
         'brand' => ['display' => 'Brand', 'snapshot' => 'brands'],
@@ -72,9 +72,12 @@ site changes its options there rather than in a copy of the fieldset:
 ```
 
 - **variants**: the variants the site's component draws, key => label. One
-  variant hides the field. Editors see it as **Style**.
-- **inline**: adds **Type** (Button or Inline). The variant applies to a
-  button only.
+  variant hides the field. Editors see it as **Style**: a row of buttons
+  when the labels are short enough to fit the field on any screen,
+  otherwise a dropdown, as most variant sets are (the default
+  Primary/Secondary too).
+- **inline**: adds **Type** (Button or Text link), a dropdown.
+  The variant applies to a button only.
 - **link_types**: which of `entry`, `url`, `email`, `tel`, `sms` and `asset`
   are offered. `sms` is off by default.
 - **entries_across_sites**: an entry link may pick another site's page, which

@@ -11,7 +11,8 @@ fields:
   -
     handle: variant
     field:
-      type: button_group
+      type: select
+      searchable: false
       display: Style
       options:
         primary: Primary

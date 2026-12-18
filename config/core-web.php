@@ -1277,7 +1277,7 @@ return [
     | variants: key => label, the variants the site's button component
     | draws. One variant hides the field.
     |
-    | inline: offer "Inline" beside "Button", a text link the site's
+    | inline: offer "Text link" beside "Button", a text link the site's
     | component draws when it gets `inline`.
     |
     | link_types: which of entry, url, email, tel, sms and asset are offered.

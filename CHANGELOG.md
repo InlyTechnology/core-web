@@ -8,6 +8,11 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **A button's Style and Type no longer overflow their row**: buttons that
+  did not fit the field stacked into a column, past its edge with a long
+  label. Both are now dropdowns, Style unless its buttons fit (the default
+  Primary/Secondary does not); the stored key is the same. See
+  `docs/buttons.md`.
 - **Proposals are decided from the list.** The CP's Proposals page shows
   what each proposal changes, and applies one (**Apply** on its row), the
   ticked ones (**Apply selected**) or every one it shows that can be

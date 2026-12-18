@@ -63,6 +63,33 @@ class ButtonTest extends TestCase
         $this->assertFalse($fields->has('icon_left'));
     }
 
+    public function test_style_and_type_are_dropdowns_when_their_buttons_do_not_fit_one_row(): void
+    {
+        $fields = function (array $variants, bool $inline = false): array {
+            config(['core-web.buttons.variants' => $variants, 'core-web.buttons.inline' => $inline]);
+
+            return collect(Button::fieldset()['fields'])->keyBy('handle')->map(fn (array $field) => $field['field'])->all();
+        };
+
+        // 8px a character and 34px a button against 138px at a third: 8 characters in two buttons fit, 9 do not.
+        $this->assertSame('button_group', $fields(['a' => 'Dark', 'b' => 'Pale'])['variant']['type']);
+        $this->assertSame('select', $fields(['a' => 'Dark', 'b' => 'Light'])['variant']['type']);
+        $this->assertSame('select', $fields(['a' => 'Primary', 'b' => 'Secondary'])['variant']['type']);
+        $this->assertSame('select', $fields(['a' => 'Solid', 'b' => 'Ghost', 'c' => 'Link', 'd' => 'Dark'])['variant']['type']);
+
+        $three = $fields(['primary' => 'Filled', 'secondary' => 'Outline', 'light' => 'White outline'])['variant'];
+        $this->assertSame(['type' => 'select', 'searchable' => false, 'display' => 'Style', 'options' => ['primary' => 'Filled', 'secondary' => 'Outline', 'light' => 'White outline'], 'default' => 'primary', 'width' => 33], $three);
+
+        // 96px at a quarter: two buttons of 3 characters in all fit, 4 do not. Type never fits.
+        $inline = $fields(['a' => 'Navy', 'b' => 'White'], inline: true);
+        $this->assertSame('select', $inline['variant']['type']);
+        $this->assertSame(['button_type' => 'equals button'], $inline['variant']['if']);
+        $this->assertSame('select', $inline['button_type']['type']);
+        $this->assertSame('button_group', $fields(['a' => 'S', 'b' => 'XL'], inline: true)['variant']['type']);
+        $this->assertSame('select', $fields(['a' => 'S', 'b' => 'XXL'], inline: true)['variant']['type']);
+        $this->assertSame('select', $fields(['a' => 'Primary'], inline: true)['button_type']['type']);
+    }
+
     public function test_a_button_with_a_label_needs_its_link_and_an_empty_one_saves(): void
     {
         $valid = function (array $data): bool {
