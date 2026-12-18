@@ -6,6 +6,29 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **A translation that inherits a required field (its title) is drafted
+  and published**: a `content:push` of an existing translated page, or a
+  draft from Core, was refused with "The Title field is required". It is
+  now validated with what it inherits, so an image it inherits counts for
+  `published_with` too. See `docs/drafts.md`.
+
+### Upgrade notes
+
+- **A translation's draft can now be refused for a value it inherits.**
+  What it inherits is validated with it (see `docs/drafts.md`), so a
+  value it inherits that breaks one of its field's rules (a `max:` added
+  since it was written, say) refuses a draft or publish of the
+  translation, from a push or from Core, even when the draft does not
+  change that field. Find it in the refusal: a `validation` error keyed
+  under `fields.<handle>` for a field the translation does not hold. Fix
+  the value on the page it inherits it from in the CP, and publish that
+  page if it is live (with whatever else its working copy holds), since a
+  working copy is not inherited. Verify by opening the translation in the
+  CP: the field shows the fixed value. Then push it again, or have Core
+  draft or publish it again.
+
 ## v0.55.0
 
 - **A navigation with Select across sites takes another site's page in a
