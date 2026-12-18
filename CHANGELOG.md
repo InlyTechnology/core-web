@@ -16,11 +16,13 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ### Upgrade notes
 
-- **A `*_statamic_webauthn_table.php` migration dated after 2026-12-18
-  that has not run yet fails the deploy** once this table exists. Find it
-  with `ls database/migrations | grep webauthn`; delete one that has not
-  run on the Cloud database (`php artisan migrate:status`). Verify with a
-  deploy whose `migrate` step passes.
+- **A `*_statamic_webauthn_table` migration named `2026_12_18_000000` or
+  later fails `migrate`** on any database where core-web's new migration
+  runs first, since both create the table. Find it with
+  `grep -rl "webauthn" database/migrations` and delete it, whether it has
+  run or not: core-web's migration then creates the table, or skips it
+  where it exists. Verify with `php artisan migrate` on a fresh database
+  (`migrate:fresh` on a local one), which passes.
 
 ## v0.54.0
 
