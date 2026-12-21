@@ -26,7 +26,7 @@ class CloudCheckFindingsDiskTest extends TestCase
     public function test_a_checks_block_naming_one_key_keeps_the_package_defaults(): void
     {
         $this->assertSame('0 4 * * *', config('core-web.checks.schedule'));
-        $this->assertCount(4, config('core-web.checks.checks'));
+        $this->assertCount(7, config('core-web.checks.checks'));
         $this->assertSame('seo_title', config('core-web.checks.seo.title'));
         $this->assertSame('core-web/checks', config('core-web.checks.path'));
     }

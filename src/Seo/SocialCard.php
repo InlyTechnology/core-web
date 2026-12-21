@@ -71,13 +71,20 @@ final class SocialCard
     {
         $collection = (string) $entry->collectionHandle();
         $map = (array) config("core-web.seo.social.collections.{$collection}", []);
-        $named = Values::first($entry->augmentedValue((string) ($map['image'] ?? 'image')));
 
         return [
             'type' => (string) ($map['type'] ?? 'website'),
-            'image' => Values::first($entry->augmentedValue('og_image')) ?: $named ?: self::heroImage($entry),
+            'image' => Values::first($entry->augmentedValue('og_image')) ?: self::pageImage($entry),
             'description' => self::gridDefault($entry, $collection) ?? (isset($map['description']) ? self::text($entry->value($map['description'])) : null),
         ];
+    }
+
+    /** The picture the page itself shows: the collection's image field, else the hero block's. */
+    public static function pageImage(Entry $entry): mixed
+    {
+        $field = (string) (config("core-web.seo.social.collections.{$entry->collectionHandle()}.image") ?? 'image');
+
+        return Values::first($entry->augmentedValue($field)) ?: self::heroImage($entry);
     }
 
     private static function heroImage(Entry $entry): mixed

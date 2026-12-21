@@ -9,7 +9,7 @@ class ContentCheckCommand extends Command
 {
     protected $signature = 'content:check {check?* : The checks to run, by key (every one when none)} {--json : Print the findings as JSON}';
 
-    protected $description = 'Find links that will rot, references to deleted content and pages search engines read badly';
+    protected $description = 'Find links that will rot, references to deleted content, empty pages and pages search engines read badly';
 
     public function handle(ContentChecks $checks): int
     {
