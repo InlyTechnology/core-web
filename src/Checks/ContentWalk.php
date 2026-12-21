@@ -2,6 +2,7 @@
 
 namespace Inly\CoreWeb\Checks;
 
+use Inly\CoreWeb\Seo\NotFoundPage;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Contracts\Globals\Variables;
 use Statamic\Facades\Entry;
@@ -56,6 +57,27 @@ final class ContentWalk
         }
 
         return $query->get();
+    }
+
+    /**
+     * The entries visitors reach as pages, in the named collections (all of them when null): live, with an address of
+     * their own, neither a redirect nor the page-not-found entry.
+     *
+     * @return iterable<EntryContract>
+     */
+    public static function pages(mixed $collections = null): iterable
+    {
+        $notFound = NotFoundPage::ids();
+
+        foreach (self::entries() as $entry) {
+            if (in_array($entry->root()->id(), $notFound, true) || $entry->status() !== 'published' || filled($entry->value('redirect')) || blank($entry->url())) {
+                continue;
+            }
+
+            if (! is_array($collections) || in_array($entry->collectionHandle(), $collections, true)) {
+                yield $entry;
+            }
+        }
     }
 
     /** @return iterable<array{handle: string, site: string, tree: array<mixed>}> */

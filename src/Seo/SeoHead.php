@@ -29,7 +29,8 @@ final class SeoHead
         $title = $overrides['title'] ?? self::text($content?->value('title')) ?? self::text(self::cascade('title')) ?? '';
         $description = $overrides['description'] ?? self::text($content?->value('seo_description')) ?? $card['description'];
         // An error page is never indexed, whatever the entry editors made of it.
-        $noindex = (int) self::cascade('response_code') >= 400 || ($overrides['noindex'] ?? Seo::noindex($content));
+        $error = (int) self::cascade('response_code') >= 400;
+        $noindex = $error || ($overrides['noindex'] ?? Seo::noindex($content));
         $nofollow = (bool) $content?->value('seo_nofollow');
         $indexes = Seo::indexesEnvironment();
         $permalink = $content?->absoluteUrl();
@@ -47,7 +48,7 @@ final class SeoHead
             'canonical' => $indexes && ! $noindex ? self::canonical($content, $url) : null,
             'alternates' => $indexes && ! $noindex ? self::alternates($content) : [],
             'og' => array_filter([
-                'og:site_name' => self::siteName(),
+                'og:site_name' => Seo::siteName(),
                 'og:type' => $overrides['type'] ?? $card['type'],
                 'og:locale' => $site->locale(),
                 'og:url' => $url,
@@ -64,6 +65,7 @@ final class SeoHead
             ]),
             'json_ld' => array_values(array_filter([
                 self::text($content?->value('schema_jsonld'), false),
+                $error ? null : StructuredData::for($content, $url),
                 self::breadcrumbs($content),
             ])),
             'verification' => Seo::get('use_google_site_verification') ? self::text(Seo::get('google_site_verification')) : null,
@@ -80,7 +82,7 @@ final class SeoHead
         }
 
         $separator = ' '.(trim((string) Seo::get('title_separator', '|')) ?: '|').' ';
-        $site = self::siteName();
+        $site = Seo::siteName();
         $collection = $content instanceof Entry ? $content->collection() : null;
         $row = $collection === null ? null : collect((array) Seo::get('change_page_title', []))
             ->first(fn ($row) => in_array($collection->handle(), (array) ($row['collection'] ?? []), true));
@@ -94,11 +96,6 @@ final class SeoHead
         };
 
         return implode($separator, array_filter($parts, fn ($part) => is_string($part) && trim($part) !== ''));
-    }
-
-    private static function siteName(): string
-    {
-        return self::text(Seo::get('site_name')) ?? (string) config('app.name');
     }
 
     private static function robots(bool $indexes, bool $noindex, bool $nofollow): string
@@ -151,11 +148,12 @@ final class SeoHead
             return null;
         }
 
-        if ($crumbs->isEmpty()) {
+        // One step is a home page: docs/seo.md#the-head.
+        if ($crumbs->count() < 2) {
             return null;
         }
 
-        return json_encode([
+        return StructuredData::encode([
             '@context' => 'https://schema.org',
             '@type' => 'BreadcrumbList',
             'itemListElement' => $crumbs->values()->map(fn ($crumb, int $index) => [
@@ -164,7 +162,7 @@ final class SeoHead
                 'name' => self::text(Values::unwrap(data_get($crumb, 'title'))),
                 'item' => (string) Values::unwrap(data_get($crumb, 'permalink')),
             ])->all(),
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        ]);
     }
 
     /** @return array{type: string, id: string, anonymize_ip: bool}|null */

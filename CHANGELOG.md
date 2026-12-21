@@ -6,6 +6,42 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Structured data from config**: `seo.structured_data` adds the company
+  (with its logo, contact details, profiles and place in a group), the
+  website on a domain's home page and each article as one schema.org
+  `@graph`. Off by default. See `docs/seo.md`, Structured data.
+- **No breadcrumb with a single step**: the `BreadcrumbList` is left out on
+  a page with one, such as a language's home page (`/en`).
+- **Three content checks**: `shared-descriptions`, `empty-pages` and
+  `missing-headings`. See `docs/content-checks.md`.
+
+### Upgrade notes
+
+- **The nightly `content:check` finds more on a site with `checks` on**: the
+  new checks run unless the site's config lists `checks.checks` itself. Run
+  `php artisan content:check shared-descriptions empty-pages` after the
+  update and read what it names. For a page wrongly named as empty, name the
+  block that brings its own content in `checks.body.own_content`, or leave
+  its collection out with `checks.body.collections`, and run it again. A site
+  that lists `checks.checks` adds the three classes from
+  `Inly\CoreWeb\Checks\Checks` (`SharedDescriptions`, `EmptyPages`,
+  `MissingHeadings`) to get them.
+- **`missing-headings` finds nothing until the site names its blocks**: set
+  `checks.headings.blocks` to the blocks that print the `<h1>` (search
+  `resources/views` for `<h1`), then run
+  `php artisan content:check missing-headings`.
+- **Moving a site's own schema to `seo.structured_data` is optional, and all
+  in one change**: search `resources/views` and `app` for `ld+json` and name
+  the same fields in the config. A collection with Article markup needs
+  `'type' => 'article'` in its `seo.social.collections` row, and `author`
+  where its pages show who wrote them. Switch `enabled` on and delete the
+  site's Organization, WebSite and Article markup, or a page describes the
+  company twice. Verify by viewing the source of the home page, a page in
+  another language and an article: one `ld+json` script with a `@graph`
+  describes the company, no other does, and the article's has an `Article`.
+
 ## v0.56.1
 
 - **A button's Style and Type no longer overflow their row**: buttons that

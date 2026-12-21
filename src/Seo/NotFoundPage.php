@@ -50,6 +50,21 @@ final class NotFoundPage
         return $memo->found[$site];
     }
 
+    /** @return list<string> the original entry of every site's pick, whose translations are not-found pages too */
+    public static function ids(): array
+    {
+        $global = GlobalSet::findByHandle((string) config('core-web.seo.not_found.global', 'configuration'));
+        $field = (string) config('core-web.seo.not_found.field', 'error_404_entry');
+
+        return collect($global?->localizations())
+            ->flatMap(fn ($variables) => (array) $variables->value($field))
+            ->map(fn ($id) => is_string($id) ? Entries::find($id)?->root()->id() : null)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public static function entry(): ?Entry
     {
         $global = GlobalSet::findByHandle((string) config('core-web.seo.not_found.global', 'configuration'));

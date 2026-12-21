@@ -135,6 +135,8 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
   and `draft_validate` only inform it unless the site's normaliser enforces them, `draft_recommend` for a size or
   shape it aims for and may fall short of), a site fieldtype's stored shape in `drafts.schema.value_formats`, a Dictionary's keys with
   `DescribesStoredValue`; a `ContentSchema` subclass only for what none of these can say.
+- **Name the blocks that print the `<h1>` in `checks.headings.blocks`**, or `missing-headings` finds nothing, and the
+  blocks that show content nobody typed in (a form, a listing with an optional text) in `checks.body.own_content`.
 - A site's own checks subclass `Inly\CoreWeb\Checks\Check` and are listed in `checks.checks`.
 
 ## Forms, chat and live reads
@@ -185,8 +187,11 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - **The head is `<x-core-web::seo.head :page="$page ?? null" />`**, robots.txt, the sitemaps, the redirects and
   the page-not-found entry are the feature's routes and hooks: never Peak SEO beside it (boot fails), a
   `public/robots.txt`, a sitemap route or a social-card class of the site's own.
-- **SEO fields come from the `core-web::seo_*` fieldsets**; a site's own schema (its Organization, a block's
-  FAQPage) stays in its views, and markup for the head goes in `@push('core-web.seo')`.
+- **SEO fields come from the `core-web::seo_*` fieldsets**, and markup for the head goes in `@push('core-web.seo')`.
+- **The company, website and article schema is `seo.structured_data`** (`docs/seo.md#structured-data`), never written
+  in a layout or an article view: a site that still has its own removes it in the change that switches this on. Name
+  only fields whose values the site shows, and an article's byline in its collection's `author`. Schema for a block
+  or another type (`FAQPage`, `Product`, `Event`, `JobPosting`) stays in the view that renders it.
 - **A collection's social card is a row in `seo.social.collections`**, not code.
 - **The skip link is `<x-core-web::skip-link />`**, the first thing in `<body>`, pointing at the main content's
   id (`target`, `main-content` by default, falling back to `<main>`); the site imports `core-skip-link.css`. Never

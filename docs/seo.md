@@ -62,8 +62,77 @@ component is passed wins over the entry's fields.
   requested at its URL): each localization `Alternates::for()` would link
   in the entry's [group](statamic-helpers.md#language-versions), less the
   noindexed ones; a site without one gets no link, never its home.
-- **JSON-LD**: the entry's `schema_jsonld`, and a `BreadcrumbList` when
-  `breadcrumbs` is on. The site's Organization schema stays in its layout.
+- **JSON-LD**: the entry's `schema_jsonld`, a `BreadcrumbList` when
+  `breadcrumbs` is on and the page has at least two steps (Google requires
+  two), and the site's [structured data](#structured-data).
+
+## Structured data
+
+`seo.structured_data` adds one schema.org `@graph` to every page but an error
+page. It is off by default, since a site that builds its own Organization in
+its layout would then describe the company twice: switch it on and remove
+that markup, and an article view's own `Article`, in the same change.
+
+```php
+// config/core-web.php
+'seo' => [
+    'structured_data' => [
+        'enabled' => true,
+        'type' => 'LocalBusiness',                     // Organization by default
+        'properties' => [
+            'legalName' => 'configuration.copyright_name',
+            'telephone' => 'configuration.phone',
+            'email' => 'configuration.email',
+        ],
+        'address' => 'configuration.address',
+        'country' => 'SE',
+        'same_as' => 'social_media.social_media',
+        'parent' => null,
+    ],
+],
+```
+
+A value is read from the field named as `global.field`, on the current site;
+an empty or missing field leaves its property out. Name only fields whose
+values the site shows its visitors.
+
+- **The company**: `type`, with an `@id` on the site's domain
+  (`https://acme.se/#organization`), so all sites on one domain describe one
+  company. Its name is the `seo` global's `site_name`, else `app.name`,
+  and its logo the [favicon](favicons.md) at 512 px while that feature is on.
+  - `properties`: schema.org property => field, for the ones that hold text
+    (`legalName`, `telephone`, `email`, `taxID`, `vatID` …). The logo, the
+    address and the profiles are not set here.
+  - `address`: a text field with the address as lines (or parts between
+    commas), split into street, postal code and city when only its last line
+    looks like `714 22 Kopparberg`, and kept as plain text otherwise. A
+    site with a field per part names each: `['streetAddress' =>
+    'configuration.street', 'postalCode' => …, 'addressLocality' => …]`.
+    `country` is the country code itself, not a field.
+  - `same_as`: a field, or a list of them, holding a profile's address, or
+    rows with a `url` or a `prefix` and `handle` (the agency base's social
+    media global). A row with `enabled` off is left out, and so is anything
+    but a web address with a path.
+  - `parent`: the company's parent. For another company on the same install,
+    its site handle: every other company names it as `parentOrganization`, and
+    it lists them as `subOrganization`. This needs an `identifier` per company
+    on its sites, as the [language
+    switcher](statamic-helpers.md#language-versions) does: without one all
+    sites are one company, and nothing is added. For a company
+    elsewhere, `['name' => 'Acme Group', 'url' => 'https://acme-group.com/']`.
+- **The website** (`WebSite`): only on the page at the root of the domain,
+  where Google reads a site's name, and not on a folder such as `/en`.
+- **An article** (`Article`): on an entry of a collection whose
+  `social.collections` row has `'type' => 'article'`: its title, the picture
+  the page shows (the row's `image` field, else the hero's, never the share
+  image), its date, and the company as publisher and author. Where the page
+  shows who wrote it, the row's `author` names that field (a text field,
+  or entries, terms or users), and those people are the authors instead.
+
+Other types (a `Product`, an `Event`, a `JobPosting`) stay in the site's
+views, beside what they describe. Check a page of each kind with Google's
+[Rich Results Test](https://search.google.com/test/rich-results)
+before launch.
 
 ## The skip link
 

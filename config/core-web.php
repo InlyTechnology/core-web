@@ -2,8 +2,11 @@
 
 use Inly\CoreWeb\Checks\Checks\ArchivedLinks;
 use Inly\CoreWeb\Checks\Checks\DeadTargets;
+use Inly\CoreWeb\Checks\Checks\EmptyPages;
+use Inly\CoreWeb\Checks\Checks\MissingHeadings;
 use Inly\CoreWeb\Checks\Checks\OwnUrlLinks;
 use Inly\CoreWeb\Checks\Checks\SeoGaps;
+use Inly\CoreWeb\Checks\Checks\SharedDescriptions;
 use Inly\CoreWeb\Media\CoreCdnScheme;
 use Statamic\StaticCaching\Middleware\Cache as StaticCache;
 
@@ -672,6 +675,11 @@ return [
     | collections it reads (null: every one with URLs) and the lengths a
     | search result shows.
     |
+    | descriptions, body, headings: the collections the shared-descriptions,
+    | empty-pages and missing-headings checks read (null: every one with
+    | URLs), and the blocks they know by handle:
+    | docs/content-checks.md#pages-without-content-or-a-main-heading.
+    |
     | schedule: the cron expression `content:check` runs on; null schedules
     | nothing.
     |
@@ -685,6 +693,9 @@ return [
             ArchivedLinks::class,
             DeadTargets::class,
             SeoGaps::class,
+            SharedDescriptions::class,
+            EmptyPages::class,
+            MissingHeadings::class,
         ],
         'collections' => null,
         'seo' => [
@@ -693,6 +704,16 @@ return [
             'description' => 'seo_description',
             'title_max' => 60,
             'description_max' => 160,
+        ],
+        'descriptions' => ['collections' => null],
+        'body' => [
+            'collections' => null,
+            'heroes' => ['hero'],
+            'own_content' => [],
+        ],
+        'headings' => [
+            'collections' => null,
+            'blocks' => [],
         ],
         'schedule' => '30 3 * * *',
         'disk' => null,
@@ -1152,15 +1173,19 @@ return [
     | the entry's own SEO fields are empty. `collections` names, per
     | collection handle, the fields an image and a summary come from and its
     | og:type: ['articles' => ['image' => 'image', 'description' =>
-    | 'excerpt', 'type' => 'article']]. Without an image the card takes the
-    | first page-builder block's when it is `hero.set` (`hero.image_field`
-    | on it, `hero.field` the replicator), then the global's og_image.
+    | 'excerpt', 'type' => 'article']] (`author`: structured_data below).
+    | Without an image the card takes the first page-builder block's when it
+    | is `hero.set` (`hero.image_field` on it, `hero.field` the replicator),
+    | then the global's og_image.
     | `image` is the size the CDN crops a card to.
     |
     | robots: /robots.txt. `ai_search` false also blocks the AI search and
     | assistant agents (ChatGPT search, Perplexity, Claude), which take a
     | site out of AI answers; AI training crawlers are always blocked. The
     | global's Robots field is added on top. `view` renders it.
+    |
+    | structured_data: the schema.org graph in the head, off by default. Each
+    | value names a field as `global.field`: docs/seo.md#structured-data.
     |
     | redirects_max_age: seconds a browser keeps an editor's 301 (a day), so a
     | corrected target reaches visitors; search engines read the status.
@@ -1191,6 +1216,15 @@ return [
                 'format' => 'jpeg',
             ],
             'description_limit' => 157,
+        ],
+        'structured_data' => [
+            'enabled' => false,
+            'type' => 'Organization',
+            'properties' => [],
+            'address' => null,
+            'country' => null,
+            'same_as' => [],
+            'parent' => null,
         ],
         'robots' => [
             'enabled' => true,

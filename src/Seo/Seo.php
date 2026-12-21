@@ -34,6 +34,12 @@ final class Seo
         return $variables === null ? null : Values::unwrap($variables->augmentedValue($key));
     }
 
+    /** The site's name: the global's `site_name`, else the app's. */
+    public static function siteName(?string $site = null): string
+    {
+        return SocialCard::text(self::get('site_name', null, $site)) ?? (string) config('app.name');
+    }
+
     /** Whether this environment may be indexed at all: only production, and only while its noindex_production toggle is off. */
     public static function indexesEnvironment(): bool
     {
