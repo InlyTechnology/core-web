@@ -9,6 +9,7 @@ use Illuminate\Queue\NullQueue;
 use Illuminate\Queue\QueueRoutes;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -16,20 +17,27 @@ use Illuminate\Support\ServiceProvider;
 use Inly\CoreWeb\Cloud\CloudDefaults;
 use Inly\CoreWeb\Cloud\ImportContentCommand;
 use Inly\CoreWeb\CoreWebServiceProvider;
+use Inly\CoreWeb\Seo\Seo;
 use Inly\CoreWeb\StaticCaching\StaticCacheDefaults;
 use Inly\CoreWeb\Tests\TestCase;
 use LogicException;
 use Redis;
 use ReflectionClass;
+use Statamic\Contracts\Globals\GlobalVariablesRepository as GlobalVariablesRepositoryContract;
+use Statamic\Eloquent\Commands\ImportGlobals;
 use Statamic\Eloquent\Entries\UuidEntryModel;
+use Statamic\Eloquent\Globals\GlobalVariablesRepository;
+use Statamic\Eloquent\Globals\VariablesModel;
 use Statamic\Eloquent\Jobs\UpdateCollectionEntryOrder;
 use Statamic\Eloquent\ServiceProvider as EloquentDriver;
 use Statamic\Events\UserDeleted;
 use Statamic\Facades\Search;
+use Statamic\Facades\Stache;
 use Statamic\Facades\User;
 use Statamic\Search\InsertMultipleJob;
 use Statamic\Search\Null\NullIndex;
 use Statamic\Search\UpdateItemIndexes;
+use Statamic\Statamic;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 use Symfony\Component\Process\Exception\ProcessTimedOutException as SymfonyTimeoutException;
 use Symfony\Component\Process\Process as SymfonyProcess;
@@ -44,10 +52,16 @@ class CloudTest extends TestCase
     /** @var array<string, string|false> env values a test changed, as they were before */
     private array $originalEnv = [];
 
+    private ?string $globalsDirectory = null;
+
     protected function tearDown(): void
     {
         foreach ($this->originalEnv as $key => $value) {
             $this->setEnv($key, $value === false ? null : $value);
+        }
+
+        if ($this->globalsDirectory !== null) {
+            File::deleteDirectory($this->globalsDirectory);
         }
 
         parent::tearDown();
@@ -888,9 +902,82 @@ class CloudTest extends TestCase
 
         foreach (['entries', 'trees', 'global_set_variables', 'taxonomy_terms', 'assets_meta', 'form_submissions', 'revisions', 'tokens'] as $table) {
             Schema::create($table, function (Blueprint $blueprint): void {
-                $blueprint->string('id');
+                $blueprint->string('id')->nullable();
+                $blueprint->string('handle')->nullable();
+                $blueprint->string('locale')->nullable();
             });
         }
+    }
+
+    /** content/globals as a site has it, one value per site, plus values the import passes over: a site and a set that are gone. */
+    private function writeGlobals(): void
+    {
+        $directory = $this->globalsDirectory = sys_get_temp_dir().'/core-web-globals-'.uniqid();
+
+        foreach (['seo.yaml' => 'title: SEO', 'default/seo.yaml' => 'tracker_type: gtag', 'other/seo.yaml' => 'tracker_type: gtm', 'gone/seo.yaml' => 'a: b', 'default/gone.yaml' => 'a: b'] as $file => $yaml) {
+            File::ensureDirectoryExists(dirname("{$directory}/{$file}"));
+            file_put_contents("{$directory}/{$file}", $yaml."\n");
+        }
+
+        // The feature puts the Stache on the file store, where one run's paths would reach the next.
+        config(['statamic.stache.cache_store' => 'array']);
+        Stache::store('globals')->directory($directory);
+        Stache::store('global-variables')->directory($directory);
+    }
+
+    public function test_the_globals_import_reads_content_after_boot_read_the_empty_database(): void
+    {
+        $this->writeGlobals();
+        (include __DIR__.'/../../database/cloud-migrations/2024_03_07_100000_create_global_variables_table.php')->up();
+        $this->app->bind('statamic.eloquent.global_set_variables.model', fn (): string => VariablesModel::class);
+        Statamic::repository(GlobalVariablesRepositoryContract::class, GlobalVariablesRepository::class);
+        Artisan::registerCommand($this->app->make(ImportGlobals::class));
+
+        $this->assertFalse(Seo::hasTracker(), 'the read of the empty database that boot does on a cold cache');
+
+        $this->artisan('core-web:import-step', ['line' => 'statamic:eloquent:import-globals --only-global-variables --force'])->assertSuccessful();
+
+        $rows = VariablesModel::all()->mapWithKeys(fn (VariablesModel $row): array => [$row->handle.'.'.$row->locale => $row->data])->sortKeys()->all();
+        $this->assertSame(['seo.default' => ['tracker_type' => 'gtag'], 'seo.other' => ['tracker_type' => 'gtm']], $rows);
+    }
+
+    public function test_an_import_that_leaves_globals_out_fails_and_names_them(): void
+    {
+        $this->createContentTables();
+        $this->writeGlobals();
+        Process::fake(function ($process) {
+            if (str_contains(implode(' ', $process->command), 'import-globals')) {
+                Schema::getConnection()->table('global_set_variables')->insert(['handle' => 'seo', 'locale' => 'default']);
+            }
+
+            return Process::result();
+        });
+
+        $this->artisan('content:import')
+            ->expectsOutputToContain('FAIL')
+            ->expectsOutputToContain('1 of the 2 global values in content/globals did not reach the database: seo (other).')
+            ->expectsOutputToContain('`php artisan cache:clear array`')
+            ->expectsOutputToContain('To run it again')
+            ->assertFailed();
+
+        Process::assertNotRan(fn ($process): bool => str_contains(implode(' ', $process->command), 'import-taxonomies'));
+    }
+
+    public function test_an_import_with_every_global_in_goes_on_to_the_end(): void
+    {
+        $this->createContentTables();
+        $this->writeGlobals();
+        Process::fake(function ($process) {
+            if (str_contains(implode(' ', $process->command), 'import-globals')) {
+                Schema::getConnection()->table('global_set_variables')->insert([['handle' => 'seo', 'locale' => 'default'], ['handle' => 'seo', 'locale' => 'other']]);
+            }
+
+            return Process::result();
+        });
+
+        $this->artisan('content:import')->doesntExpectOutputToContain('FAIL')->assertSuccessful();
+
+        Process::assertRan(fn ($process): bool => str_contains(implode(' ', $process->command), 'import-forms'));
     }
 
     public function test_only_indexes_that_outlive_the_container_are_rebuilt_after_an_import(): void

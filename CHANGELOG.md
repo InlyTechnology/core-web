@@ -6,6 +6,14 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **`content:import` no longer leaves the globals out.** With `buttons` on
+  and a `seo` global, its global variables step imported none when it
+  started on a cold cache, and still said DONE. The step now also fails,
+  naming the values, when one in `content/globals` did not reach the
+  database. See `docs/laravel-cloud.md`, First deploy.
+
 ## v0.56.1
 
 - **A button's Style and Type no longer overflow their row**: buttons that
