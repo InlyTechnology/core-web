@@ -5,6 +5,8 @@ namespace Inly\CoreWeb\StaffSignIn;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Statamic\Events\ImpersonationEnded;
+use Statamic\Facades\User;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -17,6 +19,15 @@ class EndStaffSessions
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // The user impersonated outlives the account behind it.
+        $impersonator = $request->hasSession() ? (string) $request->session()->get('statamic_impersonated_by') : '';
+
+        if ($impersonator !== '' && User::find($impersonator) === null) {
+            self::signOut($request);
+
+            return $next($request);
+        }
+
         $signedIn = $request->hasSession() ? $request->session()->get(StaffSignInController::SESSION_SIGNED_IN) : null;
 
         if (! is_array($signedIn)) {
@@ -26,7 +37,7 @@ class EndStaffSessions
         $guard = Auth::guard((string) config('statamic.users.guards.cp', 'web'));
 
         $staffAccount = (string) ($signedIn['user'] ?? '');
-        $impersonating = (string) $request->session()->get('statamic_impersonated_by') === $staffAccount;
+        $impersonating = $impersonator === $staffAccount;
 
         if ((string) $guard->id() !== $staffAccount && ! $impersonating) {
             $request->session()->forget(StaffSignInController::SESSION_SIGNED_IN);
@@ -40,10 +51,23 @@ class EndStaffSessions
             return $next($request);
         }
 
-        $guard->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        self::signOut($request);
 
         return $next($request);
+    }
+
+    /** "Stop impersonating" is outside the CP's signed-in routes, and with no account to go back to it leaves the session signed in as the impersonated user. */
+    public function stopped(ImpersonationEnded $event): void
+    {
+        if ($event->impersonator === null) {
+            self::signOut(request());
+        }
+    }
+
+    private static function signOut(Request $request): void
+    {
+        Auth::guard((string) config('statamic.users.guards.cp', 'web'))->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
     }
 }

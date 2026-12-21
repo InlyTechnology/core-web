@@ -61,8 +61,8 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - **Local content changes reach the live site only through `content:push`**, as drafts and proposals an editor
   publishes in the CP, with the local media files they name. Never copy content to a server another way.
 - **Pull before you change content**: `content:pull`, so the push knows which version you changed. A file changed
-  on the site since the pull is refused (`base_changed`); pull again and redo the change, never `--force` over an
-  editor's edit without the user's say.
+  on the site since the pull is refused (`base_changed`): keep a copy of your change, delete the file, pull and make
+  the change again. Never `--force` over an editor's edit without the user's say.
 - **Push exactly the files you changed, never everything.** The checkout may hold other people's unpushed edits,
   and a bare `content:push` sends all of them. An agent's push, in order:
   1. `php artisan content:status --json <paths>`: check that `push` lists exactly your files and nothing else.
@@ -77,6 +77,8 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - **`--partial` and `--publish` only on the user's say.** `--partial` writes what passes while others are refused,
   and `--publish` makes the push live where the site sets `content_sync.push_publish`; never turn that on for a
   site without the user's say. Dry-run a `--publish` push first.
+- **`--take-over` only on the user's say**, when a refusal (`held`) names it: it makes a draft yours that an earlier
+  push left and whose account is gone. Dry-run it first and show the user each `took_over`.
 
 ## CMS sign-in (`cms_sign_in`)
 

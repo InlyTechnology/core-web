@@ -46,25 +46,45 @@ class DraftRefused extends RuntimeException
         return new self('not_saved', __('core-web::drafts.not_saved'), status: 500);
     }
 
-    /** @param  bool  $workingCopy  a published entry's working copy, or else an unpublished entry's last save */
-    public static function heldBy(?User $user, ?CarbonInterface $since, bool $workingCopy): self
+    /**
+     * @param  bool  $workingCopy  a published entry's working copy, or else an unpublished entry's last save
+     * @param  ?string  $leftBy  whose push left it, when content:push --take-over may take it over
+     */
+    public static function heldBy(?User $user, ?CarbonInterface $since, bool $workingCopy, ?string $leftBy = null): self
     {
         $replace = [
-            'who' => $user === null ? __('core-web::drafts.someone_without_account') : self::who($user),
+            'who' => $user === null ? '' : self::who($user),
+            'by' => (string) $leftBy,
             'when' => $since === null ? __('core-web::drafts.earlier') : $since->copy()->utc()->toIso8601String().' ('.$since->diffForHumans().')',
         ];
 
-        return new self('held', __($workingCopy ? 'core-web::drafts.held_working_copy' : 'core-web::drafts.held_draft_entry', $replace), [
+        $sentence = match (true) {
+            $leftBy !== null => 'held_left_push',
+            $user === null => 'held_left',
+            $workingCopy => 'held_working_copy',
+            default => 'held_draft_entry',
+        };
+
+        return new self('held', __("core-web::drafts.{$sentence}", $replace), [
             'held_by' => DraftPerson::of($user),
             'since' => $since?->copy()->utc()->toIso8601String(),
         ]);
     }
 
-    public static function proposalHeld(?User $user, CarbonInterface $since): self
+    /** @param  ?string  $leftBy  whose push left it, when content:push --take-over may replace it */
+    public static function proposalHeld(?User $user, CarbonInterface $since, ?string $leftBy = null): self
     {
-        $who = $user === null ? __('core-web::drafts.someone_without_account') : self::who($user);
+        $sentence = match (true) {
+            $leftBy !== null => 'held_left_push_proposal',
+            $user === null => 'held_left_proposal',
+            default => 'held_proposal',
+        };
 
-        return new self('held', __('core-web::drafts.held_proposal', ['who' => $who, 'when' => $since->copy()->utc()->toIso8601String()]), [
+        return new self('held', __("core-web::drafts.{$sentence}", [
+            'who' => $user === null ? '' : self::who($user),
+            'by' => (string) $leftBy,
+            'when' => $since->copy()->utc()->toIso8601String(),
+        ]), [
             'held_by' => DraftPerson::of($user),
             'since' => $since->copy()->utc()->toIso8601String(),
         ]);

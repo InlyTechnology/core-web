@@ -2,6 +2,7 @@
 
 namespace Inly\CoreWeb\ContentSync;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -45,6 +46,7 @@ class DeviceAuthorizations
             'user_code' => $userCode,
             'status' => 'pending',
             'user_id' => null,
+            'ends_at' => null,
             'interval' => self::INTERVAL,
             'polled_at' => null,
             'expires_at' => now()->addSeconds(self::EXPIRES_IN)->getTimestamp(),
@@ -71,9 +73,10 @@ class DeviceAuthorizations
         return ['hash' => $hash, ...$request];
     }
 
-    public function approve(string $userCode, User $user): bool
+    /** @param  ?CarbonImmutable  $endsAt  when the login must end, for one approved after a staff sign-in */
+    public function approve(string $userCode, User $user, ?CarbonImmutable $endsAt = null): bool
     {
-        return $this->decide($userCode, ['status' => 'approved', 'user_id' => (string) $user->id()]);
+        return $this->decide($userCode, ['status' => 'approved', 'user_id' => (string) $user->id(), 'ends_at' => $endsAt?->getTimestamp()]);
     }
 
     public function deny(string $userCode): bool
@@ -86,7 +89,7 @@ class DeviceAuthorizations
      * keeps polling on (`authorization_pending`, `slow_down`) or stops on
      * (`access_denied`, `expired_token`), or the token, exactly once.
      *
-     * @return array{error: string}|array{token: string, record: SyncToken, user: User}
+     * @return array{error: string}|array{token: string, record: SyncToken, user: User, staff: bool}
      */
     public function exchange(string $deviceCode): array
     {
@@ -104,7 +107,7 @@ class DeviceAuthorizations
         }
     }
 
-    /** @return array{error: string}|array{token: string, record: SyncToken, user: User} */
+    /** @return array{error: string}|array{token: string, record: SyncToken, user: User, staff: bool} */
     private function exchangeLocked(string $hash): array
     {
         $request = $this->cache->get($this->key($hash));
@@ -146,9 +149,10 @@ class DeviceAuthorizations
             return ['error' => 'access_denied'];
         }
 
-        [$token, $record] = $this->tokens->issue($user, $request['machine']);
+        $endsAt = isset($request['ends_at']) ? CarbonImmutable::createFromTimestamp($request['ends_at']) : null;
+        [$token, $record] = $this->tokens->issue($user, $request['machine'], $endsAt);
 
-        return ['token' => $token, 'record' => $record, 'user' => $user];
+        return ['token' => $token, 'record' => $record, 'user' => $user, 'staff' => $endsAt !== null];
     }
 
     /** @param  array<string, mixed>  $changes */

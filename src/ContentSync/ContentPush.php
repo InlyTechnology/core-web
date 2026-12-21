@@ -79,6 +79,9 @@ class ContentPush
 
     private bool $publishing = false;
 
+    /** Whether the push may take over drafts and proposals another push left whose account is gone. */
+    private bool $takeOver = false;
+
     /** Fields a push never sets or clears: who wrote an entry is the site's record, not the checkout's. */
     private const KEPT = ['author'];
 
@@ -89,11 +92,12 @@ class ContentPush
      * @param  array<int, string>  $refusedAssets  item index => why an asset it names cannot be pushed
      * @return array{written: bool, results: list<array<string, mixed>>}
      */
-    public function push(DraftAuthor $author, array $items, bool $partial, bool $force, bool $dryRun, array $refusedAssets = [], bool $publish = false): array
+    public function push(DraftAuthor $author, array $items, bool $partial, bool $force, bool $dryRun, array $refusedAssets = [], bool $publish = false, bool $takeOver = false): array
     {
         $checked = [];
         $duplicates = self::duplicates($items);
         $this->publishing = $publish;
+        $this->takeOver = $takeOver;
         $this->newTerms = [];
         $this->newEntries = self::newEntries($items);
         uasort($items, fn (array $a, array $b) => self::rank($a['path']) <=> self::rank($b['path']));
@@ -330,24 +334,26 @@ class ContentPush
 
             // A working copy made since the pull (even the pusher's own in the CP) is not the pulled version.
             if ($existing->revisionsEnabled() && $existing->hasWorkingCopy() && ! $this->holdsAlready($author, $write)) {
-                throw new DraftRefused('working_copy', __('core-web::sync.push_working_copy'));
+                $own = (string) $existing->workingCopy()->user()?->id() === (string) $author->user->id();
+
+                throw new DraftRefused('working_copy', __($own ? 'core-web::sync.push_working_copy' : 'core-web::sync.push_working_copy_held'));
             }
         }
 
-        $result = $this->writer->write($author, [...$write, 'dry_run' => $dryRun], new StoredValues);
+        $result = $this->writer->write($author, [...$write, 'dry_run' => $dryRun, 'take_over' => $this->takeOver], new StoredValues);
 
         return [...$this->drafted($path, $id, $result, $dryRun), ...$unpublished];
     }
 
     /**
-     * Whether the entry's draft is the author's and writing these fields would change nothing in it.
+     * Whether the entry's draft is the author's, or one they could take over, and writing these fields would change nothing in it.
      *
      * @param  array<string, mixed>  $write
      */
     private function holdsAlready(DraftAuthor $author, array $write): bool
     {
         try {
-            return $this->writer->write($author, [...$write, 'dry_run' => true], new StoredValues)['changed_fields'] === [];
+            return $this->writer->write($author, [...$write, 'dry_run' => true, 'take_over' => true], new StoredValues)['changed_fields'] === [];
         } catch (DraftRefused|ValidationException) {
             return false;
         }
@@ -421,7 +427,7 @@ class ContentPush
         }
 
         try {
-            $result = $this->proposals->propose($author, $target, $value['data'], Proposals::base($target), $dryRun);
+            $result = $this->proposals->propose($author, $target, $value['data'], Proposals::base($target), $dryRun, $this->takeOver);
         } catch (DraftRefused $e) {
             // The site already holds the file, so its version is the one the lock records.
             if ($e->error === 'unchanged') {
@@ -438,6 +444,7 @@ class ContentPush
             'proposal_id' => $result['id'] ?? null,
             'changed' => array_keys((array) ($result['changed'] ?? [])),
             'cp_url' => $result['cp_url'] ?? null,
+            ...Arr::only($result, ['took_over']),
         ];
     }
 
@@ -913,7 +920,7 @@ class ContentPush
      */
     private static function written(string $path, array $result): array
     {
-        return ['path' => $path, ...Arr::only($result, ['status', 'entry_id', 'cp_url', 'preview_url', 'changed_fields', 'ignored_fields', 'images_needed'])];
+        return ['path' => $path, ...Arr::only($result, ['status', 'entry_id', 'cp_url', 'preview_url', 'changed_fields', 'ignored_fields', 'images_needed', 'took_over'])];
     }
 
     /**

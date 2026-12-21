@@ -50,6 +50,20 @@ final class RemoteSite
         return $site;
     }
 
+    /** When this machine's stored login to the configured site ran out; null when it has not, or there is none. */
+    public static function expiredAt(): ?CarbonImmutable
+    {
+        $site = self::stored();
+
+        return $site !== null && $site->url === self::configuredUrl() && $site->expiresAt?->isPast() ? $site->expiresAt : null;
+    }
+
+    /** A moment as the commands name it. */
+    public static function when(CarbonImmutable $at): string
+    {
+        return $at->setTimezone((string) config('app.timezone'))->format('Y-m-d H:i T').' ('.$at->diffForHumans().')';
+    }
+
     /** Whatever login is stored, for whichever URL and however old: what signing out revokes. */
     public static function stored(): ?self
     {

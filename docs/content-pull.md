@@ -62,6 +62,16 @@ folder that ignores itself in git) and lives 30 days from its last use
 `storage/app/private/core-web/sync-tokens`. Keep that store private: a disk
 named there is a private one, never the site's public bucket.
 
+**Inly staff.** On a site with [staff sign-in](staff-sign-in.md) set up, the
+link opens a page that offers both the site's own sign-in and staff sign-in,
+each leading back to the approval; someone already signed in who may approve
+goes straight there. A login approved in a session of staff sign-in, or by an account it
+made, ends `staff_sign_in.idle_hours` (24) after that sign-in, however much
+it is used: core-auth is asked for the person's grant only when they sign in,
+so a login that outlived it would outlive the grant. The approval page and
+`content:login` say when it ends, and a command run after that says when it
+ended and signs in again or, without a terminal, says to run `content:login`.
+
 A live site behind more than one server, or on a host whose disk does not
 outlive a deploy (Laravel Cloud), keeps its tokens in the database instead:
 a local file is seen by one server only, until the next deploy, so a token

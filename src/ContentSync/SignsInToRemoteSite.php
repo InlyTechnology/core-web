@@ -23,13 +23,18 @@ trait SignsInToRemoteSite
             return $site;
         }
 
+        $expired = RemoteSite::expiredAt();
+        $why = $expired === null
+            ? 'This machine is not signed in to '.RemoteSite::configuredUrl()
+            : 'This machine\'s login to '.RemoteSite::configuredUrl().' ended '.RemoteSite::when($expired);
+
         if (! $this->input->isInteractive()) {
-            $this->error('This machine is not signed in to '.RemoteSite::configuredUrl().': run php artisan content:login.');
+            $this->error($why.': run php artisan content:login.');
 
             return null;
         }
 
-        $this->line('This machine is not signed in to '.RemoteSite::configuredUrl().' yet.');
+        $this->line($why.($expired === null ? ' yet.' : '; signing in again.'));
 
         return $this->signInToRemoteSite();
     }

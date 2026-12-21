@@ -12,7 +12,9 @@ rather than change a live entry.
   the change, with the author's provenance on the revision (`via` plus the
   source's own details) and its message. An editor's later CP save keeps the
   provenance.
-- A draft never touches a working copy someone else holds, and the author's
+- A draft never touches a working copy someone else holds (one whose holder's
+  account is gone can be taken over by
+  [`content:push --take-over`](content-push.md)), and the author's
   own must restate what it already changed. An update names the hash of the
   entry it was written against (`base_hash`), so it never undoes a later edit.
 - Values are validated against the blueprint, values their field conditions
@@ -187,7 +189,8 @@ app(Proposals::class)->propose($author, $target, $newTree, Proposals::base($targ
   refused when the target changed since, and never applied over a later
   change.
 - One open proposal per target: its author's next one replaces it, anyone
-  else's is refused until it is decided.
+  else's is refused until it is decided (`content:push --take-over`
+  excepted, see [Content push](content-push.md)).
 - Values are validated as the CP validates a save; a page tree proposal
   moves pages and never drops one. A navigation tree holds pages from the
   collections the navigation lists, of its own site, and of any site when the

@@ -1450,4 +1450,62 @@ class ContentPushTest extends TestCase
     {
         Process::path($this->root)->run(['git', ...$arguments])->throw();
     }
+
+    public function test_a_change_refused_for_a_draft_goes_through_once_made_again_as_the_refusal_says(): void
+    {
+        $this->pull()->assertSuccessful();
+        $file = $this->root.'/collections/pages/about.md';
+        // Pushed before, so what the pull compares the file with is not what was last pushed.
+        $this->edit('collections/pages/about.md', 'About', 'Pushed');
+        $this->push()->assertSuccessful();
+        $this->edit('collections/pages/about.md', 'Pushed', 'Mine');
+        Entry::find('about')->fromWorkingCopy()->set('title', 'Eva wrote this')->makeWorkingCopy()->user($this->cmsUser('eva@client.test', super: true))->save();
+        $this->push()->expectsOutputToContain('[working_copy]')->expectsOutputToContain('keep a copy of your change, delete this file')->assertFailed();
+
+        Entry::find('about')->publishWorkingCopy(['user' => User::findByEmail('eva@client.test')]);
+        File::delete($file);
+        $this->pull()->assertSuccessful();
+        $this->assertStringContainsString('Eva wrote this', file_get_contents($file));
+        $this->edit('collections/pages/about.md', 'Eva wrote this', 'Mine');
+
+        $this->push()->assertSuccessful();
+        $this->assertSame('Mine', Entry::find('about')->fromWorkingCopy()->get('title'));
+    }
+
+    public function test_a_pushed_new_entry_saved_in_the_cp_goes_through_once_made_again_as_the_refusal_says(): void
+    {
+        $this->pull()->assertSuccessful();
+        File::ensureDirectoryExists($this->root.'/collections/articles');
+        $file = $this->root.'/collections/articles/news.md';
+        file_put_contents($file, "---\nid: news-1\nblueprint: article\ntitle: News\n---\n");
+        $this->push()->assertSuccessful();
+
+        Entry::find('news-1')->set('lead', 'Added in the CP')->save();
+        $this->edit('collections/articles/news.md', 'title: News', 'title: Mine');
+        $this->push()->expectsOutputToContain('[no_base]')->expectsOutputToContain('keep a copy of your change, delete this file')->assertFailed();
+
+        File::delete($file);
+        $this->pull()->assertSuccessful();
+        $this->edit('collections/articles/news.md', 'title: News', 'title: Mine');
+        $this->push()->assertSuccessful();
+        $this->assertSame(['Mine', 'Added in the CP'], [Entry::find('news-1')->get('title'), Entry::find('news-1')->get('lead')]);
+    }
+
+    public function test_a_draft_left_by_a_deleted_account_is_taken_over_with_the_flag(): void
+    {
+        $this->pull()->assertSuccessful();
+        $this->edit('collections/pages/about.md', 'About', 'About us');
+        $this->push()->assertSuccessful();
+
+        User::findByEmail('boss@example.com')->delete();
+        RemoteSite::store('https://remote.test', $this->tokenFor($this->cmsUser('new@example.com', super: true)), ['name' => 'New', 'email' => 'new@example.com'], now()->addDay()->toIso8601String());
+        $this->edit('collections/pages/about.md', 'About us', 'About us all');
+
+        $this->push()->expectsOutputToContain('content:push --take-over')->assertFailed();
+        $this->push(['--take-over' => true, '--force' => true])->expectsOutputToContain('--take-over cannot be combined with --force')->assertFailed();
+        $this->push(['--take-over' => true])->expectsOutputToContain('Takes over what boss@example.com pushed')->assertSuccessful();
+
+        $this->assertSame('About us all', Entry::find('about')->fromWorkingCopy()->get('title'));
+        $this->assertSame('new@example.com', Entry::find('about')->workingCopy()->user()->email());
+    }
 }

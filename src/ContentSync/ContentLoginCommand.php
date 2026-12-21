@@ -103,6 +103,10 @@ class ContentLoginCommand extends Command
                 $site = RemoteSite::store($url, $answer->json('token'), (array) $answer->json('user'), $answer->json('expires_at'));
                 $this->info('Signed in to '.$url.' as '.($site->user()['name'] ?: $site->user()['email']).'.');
 
+                if ($answer->json('staff') === true && $site->expiresAt() !== null) {
+                    $this->line('You signed in as Inly staff, so this login ends '.RemoteSite::when($site->expiresAt()).', however much it is used. Run php artisan content:login again then.');
+                }
+
                 return self::SUCCESS;
             }
 
