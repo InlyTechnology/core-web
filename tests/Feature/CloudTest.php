@@ -955,8 +955,8 @@ class CloudTest extends TestCase
 
         $this->artisan('content:import')
             ->expectsOutputToContain('FAIL')
-            ->expectsOutputToContain('1 of the 2 global values in content/globals did not reach the database: seo (other).')
-            ->expectsOutputToContain('`php artisan cache:clear array`')
+            // One expectation: on Laravel 12 a line of output meets only one.
+            ->expectsOutputToContain('1 of the 2 global values in content/globals did not reach the database: seo (other). The site would run without them. If their files are newer than the Stache\'s cache, clear it before the next run: `php artisan cache:clear array`.')
             ->expectsOutputToContain('To run it again')
             ->assertFailed();
 
