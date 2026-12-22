@@ -28,7 +28,7 @@ What the package gives a site:
 | Website content | `Inly\CoreWeb\Content\*` | Opens the envelopes Core seals with its own key for a site's content endpoints (`core-web.envelope:<purpose>`), reads Core's published keys, and pings Core when a page changes |
 | CMS sign-in | `Inly\CoreWeb\CmsSignIn\*` | The control panel signed into from Core alone: the hand-off and offboarding routes, a user provider that admits only the accounts Core provisioned, the CP login redirected to Core, and `core:reconcile-cms-users` |
 | Media | `Inly\CoreWeb\Media\*` | `<x-core-img>`, `<x-core-video>`, `<x-core-media>` over the CDN (`CoreCdnScheme`), asset disks on the bucket with a layer outside production (`MediaDisks`, `LayeredAdapter`), `media:sync`, `media:check`, and `media:push`, a checkout's folder copied into a live site's container |
-| Mail sender | `Inly\CoreWeb\Mail\MailSender` | The From address built as `local_part@domain` from committed config, each part overridable by env |
+| Mail sender | `Inly\CoreWeb\Mail\MailSender` | The From address built as `local_part@domain` from committed config, each part overridable by env, and Statamic form submissions from a test sender (`@inly.se` by default) mailed to the tester alone |
 | Cookie consent | `Inly\CoreWeb\Consent\*` | The site's own cookie banner, settings dialog and cookie declaration, scripts and embeds held back per category, Google Consent Mode v2, and a consent log as proof of consent |
 | Test helpers | `Inly\CoreWeb\Testing\FakesCore`, `CoreEnvelopeSealer` | A fake Core over `Http::fake()`, pings signed as Core signs them, and content calls sealed with a test key published as Core's |
 

@@ -78,6 +78,7 @@ use Inly\CoreWeb\Forms\CoreForms;
 use Inly\CoreWeb\Hosts\RedirectHostVariants;
 use Inly\CoreWeb\Live\CoreLive;
 use Inly\CoreWeb\Mail\MailSender;
+use Inly\CoreWeb\Mail\TestSenderEmail;
 use Inly\CoreWeb\Media\CheckMediaCommand;
 use Inly\CoreWeb\Media\CpThumbnailController;
 use Inly\CoreWeb\Media\CpThumbnails;
@@ -241,6 +242,7 @@ class CoreWebServiceProvider extends ServiceProvider
             }
 
             MailSender::apply($this->app);
+            TestSenderEmail::apply($this->app);
 
             TrackingQueryStrings::apply($this->app['config']);
 

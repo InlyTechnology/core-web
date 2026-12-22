@@ -6,6 +6,24 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Test submissions go to the tester, not the client**: a Statamic form
+  submission whose address field is on `@inly.se` (`mail.test_senders`) is
+  mailed to that address alone, never to the form's recipients. core-web
+  puts `Inly\CoreWeb\Mail\TestSenderEmail` in
+  `statamic.forms.send_email_job` unless the site names a job of its own.
+  See `docs/mail-sender.md`, Test submissions.
+
+  Only a plain address counts: a quoted one, which Laravel's `email` rule
+  accepts, could otherwise make the form mail whoever the visitor names.
+
+  **Upgrade:** a form whose `to` is an Antlers condition that echoes the
+  visitor's address field (a hand-made test-sender rule) is an open relay
+  today, with or without this release: replace it with a plain address. A
+  site that wants Inly's submissions to reach the form's recipients adds
+  `'test_senders' => []` beside `from` in its own `mail` block.
+
 ## v0.60.0
 
 - **The Content checks widget keeps a clear site small**: the checks with
