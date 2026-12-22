@@ -2,6 +2,7 @@
 
 namespace Inly\CoreWeb\Tests\Feature;
 
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Staff sign-in on a site whose CP otherwise signs in from Core alone. */
@@ -25,21 +26,10 @@ class StaffSignInBesideCmsSignInTest extends StaffSignInTest
         $this->assertAuthenticated('web');
     }
 
-    /** CMS sign-in refuses every passkey sign-in before it reaches Statamic, so nothing here answers 500. */
-    public function test_a_passkey_whose_account_the_sweep_deleted_says_why(): void
+    /** CMS sign-in refuses every passkey sign-in before it reaches Statamic, so nothing here answers 500 or explains. */
+    protected function assertPasskeyAnswer(TestResponse $response, string $key): void
     {
-        $this->postJson($this->cp('auth/passkeys'), ['response' => ['userHandle' => 'YQ']])->assertForbidden();
-        $this->postJson('/!/auth/passkeys/auth', ['response' => ['userHandle' => 'YQ']])->assertForbidden();
-    }
-
-    public function test_where_passkeys_outlive_accounts_the_sweep_leaves_one_that_works_again(): void
-    {
-        $this->markTestSkipped('CMS sign-in refuses every passkey sign-in: see the test above.');
-    }
-
-    public function test_a_passkey_no_longer_on_its_account_says_why(): void
-    {
-        $this->markTestSkipped('CMS sign-in refuses every passkey sign-in: see the test above.');
+        $response->assertForbidden();
     }
 
     #[DataProvider('handlesLeftToStatamic')]

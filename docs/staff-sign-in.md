@@ -59,13 +59,14 @@ the login page leads staff to this sign-in
 ([Content pull](content-pull.md), **Inly staff**). A passkey added to such an
 account stays in the person's authenticator after the account is deleted.
 Signing in with it then answers why (422) instead of Statamic's "Server
-Error". Where users live in the database (on Laravel Cloud) the passkey is
-kept beside the account, so signing in as Inly staff again (Core Cloud's
-**Sign in to CMS** links here) makes the account under the same id and the
-passkey works again. Where users are files the passkey is deleted with the
-account: after signing in as Inly staff, remove it from the authenticator and
-add a new one. A passkey made before v0.58.0 named an id that never comes
-back, so it goes the same way. With
+Error". Where users live in a database table with uuid ids (as on Laravel
+Cloud) the passkey is kept beside the account, so signing in as Inly staff
+again (Core Cloud's **Sign in to CMS** links here) makes the account under
+the same id and the passkey works again. Where users are files the passkey is
+deleted with the account: after signing in as Inly staff, remove it from the
+authenticator and add a new one. A passkey made on an account before v0.58.0,
+or on any account staff sign-in did not make, names an id that never comes
+back, and its answer says to remove it. With
 CMS sign-in on, the accounts staff sign-in made resolve beside Core's own.
 
 Where users live in the database (on Laravel Cloud), the `users` table needs

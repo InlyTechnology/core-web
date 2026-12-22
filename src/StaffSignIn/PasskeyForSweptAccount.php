@@ -5,7 +5,7 @@ namespace Inly\CoreWeb\StaffSignIn;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Statamic\Auth\WebAuthn\Passkey;
+use Statamic\Contracts\Auth\Passkey;
 use Statamic\Facades\User;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -26,7 +26,7 @@ class PasskeyForSweptAccount
             return $next($request);
         }
 
-        // Only a uuid: what staff sign-in gives an account, and nothing else to ask about.
+        // Every Statamic user id is a uuid; a handle that is none names no account to ask about.
         $id = self::decode($request->input('response.userHandle'));
 
         if ($id === null || ! Str::isUuid($id)) {
@@ -36,7 +36,7 @@ class PasskeyForSweptAccount
         $user = User::find($id);
 
         if ($user === null) {
-            return self::explain(self::passkeysOutliveAccounts() ? 'passkey_account_gone' : 'passkey_gone_with_account');
+            return self::explain(self::accountGone($id));
         }
 
         $rawId = self::decode($request->input('rawId'));
@@ -46,6 +46,21 @@ class PasskeyForSweptAccount
         }
 
         return $next($request);
+    }
+
+    /**
+     * Only an id staff sign-in made (StaffAccounts::make(), a version 5 uuid
+     * since v0.58.0) comes back with a staff sign-in; any other account's
+     * passkey is gone for good.
+     */
+    private static function accountGone(string $id): string
+    {
+        // The version digit opens the third group.
+        if ($id[14] !== '5') {
+            return 'passkey_account_deleted';
+        }
+
+        return self::passkeysOutliveAccounts() ? 'passkey_account_gone' : 'passkey_gone_with_account';
     }
 
     /** Eloquent users keep passkeys in their own table, which a deleted account leaves; a user file holds its passkeys and takes them along. */
