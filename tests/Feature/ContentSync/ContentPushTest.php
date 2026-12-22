@@ -1460,7 +1460,8 @@ class ContentPushTest extends TestCase
         $this->push()->assertSuccessful();
         $this->edit('collections/pages/about.md', 'Pushed', 'Mine');
         Entry::find('about')->fromWorkingCopy()->set('title', 'Eva wrote this')->makeWorkingCopy()->user($this->cmsUser('eva@client.test', super: true))->save();
-        $this->push()->expectsOutputToContain('[working_copy]')->expectsOutputToContain('keep a copy of your change, delete this file')->assertFailed();
+        // One string: on Laravel 12 each write satisfies only the first expectsOutputToContain it contains.
+        $this->push()->expectsOutputToContain('[working_copy] The entry has a working copy on the site that is not yours and that this checkout did not push. Once it is published in the CP, keep a copy of your change, delete this file, run php artisan content:pull')->assertFailed();
 
         Entry::find('about')->publishWorkingCopy(['user' => User::findByEmail('eva@client.test')]);
         File::delete($file);
@@ -1482,7 +1483,7 @@ class ContentPushTest extends TestCase
 
         Entry::find('news-1')->set('lead', 'Added in the CP')->save();
         $this->edit('collections/articles/news.md', 'title: News', 'title: Mine');
-        $this->push()->expectsOutputToContain('[no_base]')->expectsOutputToContain('keep a copy of your change, delete this file')->assertFailed();
+        $this->push()->expectsOutputToContain('[no_base] This file has not been pulled from the site since content:push came, so there is no version to push it against: keep a copy of your change, delete this file, run php artisan content:pull')->assertFailed();
 
         File::delete($file);
         $this->pull()->assertSuccessful();
