@@ -70,8 +70,8 @@ return [
     |
     | staff_sign_in: Inly's own people into the control panel
     | (`staff_sign_in`): core-auth signs them in with OpenID Connect,
-    | and only someone holding the `developer` grant there gets in. Beside
-    | the site's own sign-in, which it leaves as it is.
+    | and only someone with core login access or the `developer` grant
+    | there gets in. Beside the site's own sign-in, which it leaves as it is.
     |
     | content_sync: a developer's checkout pulling the live site's content
     | (`content_sync`), signed in as their own CMS user. On the live site, the

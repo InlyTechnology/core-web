@@ -207,6 +207,14 @@ class StaffSignInTest extends CmsSignInTestCase
         $this->assertAuthenticated('web');
     }
 
+    public function test_inly_grants_that_is_not_a_list_is_refused(): void
+    {
+        $this->claims = ['inly_role' => null, 'inly_grants' => 'cli'];
+
+        $this->signIn()->assertStatus(403);
+        $this->assertGuest('web');
+    }
+
     public function test_an_unknown_grant_is_refused(): void
     {
         $this->claims = ['inly_role' => null, 'inly_grants' => ['other']];
