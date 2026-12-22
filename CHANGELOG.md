@@ -8,6 +8,13 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
+- **Staff reach staff sign-in without Core Cloud**: `<cp>/inly` starts it,
+  an `@inly.se` address on the CP's login page turns the form into
+  **Continue with Core Cloud** (`staff_sign_in.email_domains`), and a
+  browser that signed in as staff before sees **Sign in with Core Cloud**
+  there. Clients see nothing new. See `docs/staff-sign-in.md`, Getting
+  there.
+
 - **A passkey whose account is gone says why**: signing in with a passkey
   whose account was deleted (by the staff sweep or otherwise), or that is no
   longer on its account, answered 500 and the login page showed "Server

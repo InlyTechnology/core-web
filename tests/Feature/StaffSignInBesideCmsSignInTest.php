@@ -26,6 +26,12 @@ class StaffSignInBesideCmsSignInTest extends StaffSignInTest
         $this->assertAuthenticated('web');
     }
 
+    /** The login page is Core's here, so there is no page for the script; the short address still starts staff sign-in. */
+    public function test_the_login_page_carries_the_staff_script(): void
+    {
+        $this->get($this->cp('auth/login'))->assertRedirect();
+    }
+
     /** CMS sign-in refuses every passkey sign-in before it reaches Statamic, so nothing here answers 500 or explains. */
     protected function assertPasskeyAnswer(TestResponse $response, string $key): void
     {

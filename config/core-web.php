@@ -819,6 +819,11 @@ return [
     | rate_limit: sign-ins a minute from one address. timeout: seconds to
     | wait for core-auth.
     |
+    | email_domains: an address at one of these, typed on the CP's login
+    | page, turns the form into "Continue with Core Cloud". `<cp>/inly`
+    | starts the sign-in, and a browser that signed in this way before sees
+    | the button on the login page.
+    |
     */
 
     'staff_sign_in' => [
@@ -830,6 +835,7 @@ return [
         'prune_schedule' => '17 */6 * * *',
         'rate_limit' => 10,
         'timeout' => 10,
+        'email_domains' => ['inly.se'],
     ],
 
     /*

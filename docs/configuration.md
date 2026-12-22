@@ -89,5 +89,6 @@ shares with the backoffice under the backoffice's own names:
 | `staff_sign_in.issuer` | `CORE_SIGN_IN_ISSUER`, else `https://auth.inlycore.com` | core-auth |
 | `staff_sign_in.session_hours` / `.idle_hours` | `8` / `24` | A staff session's length; how long an account it made is kept after its last sign-in |
 | `staff_sign_in.prune_schedule` | `17 */6 * * *` | When `core-web:prune-staff-accounts` runs; `null` schedules nothing |
+| `staff_sign_in.email_domains` | `['inly.se']` | Addresses that turn the CP's login form into **Continue with Core Cloud** |
 | `staff_sign_in.rate_limit` / `.timeout` | `10` / `10` | Sign-ins a minute from one address; seconds to wait for core-auth |
 | `cms_sign_in.core.*` | `/sso/cms`, `/api/app/cms-sso/client/verify`, `/api/app/cms-users/client/reconcile` | Core's paths |

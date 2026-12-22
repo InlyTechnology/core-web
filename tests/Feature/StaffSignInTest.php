@@ -421,6 +421,28 @@ class StaffSignInTest extends CmsSignInTestCase
         $this->assertNotNull(User::find($client->id()));
     }
 
+    public function test_the_short_address_under_the_cp_starts_the_sign_in(): void
+    {
+        $this->get($this->cp('inly'))->assertRedirect(route('core-web.staff-sign-in'));
+    }
+
+    public function test_a_browser_that_signed_in_is_remembered_for_the_login_page(): void
+    {
+        $cookie = collect($this->signIn()->headers->getCookies())
+            ->first(fn ($cookie): bool => $cookie->getName() === StaffSignInController::KNOWN_BROWSER_COOKIE);
+
+        $this->assertNotNull($cookie);
+        $this->assertFalse($cookie->isHttpOnly());
+        $this->assertGreaterThan(now()->addDays(300)->getTimestamp(), $cookie->getExpiresTime());
+    }
+
+    public function test_the_login_page_carries_the_staff_script(): void
+    {
+        $this->get($this->cp('auth/login'))->assertOk()
+            ->assertSee('window.CoreWebStaffSignIn = {"url":"/!/core-web/staff-sign-in","login":"/cp/auth/login","cookie":"core_web_staff_browser","domains":["inly.se"]', false)
+            ->assertSee('Continue with Core Cloud', false);
+    }
+
     public function test_a_passkey_whose_account_the_sweep_deleted_says_why(): void
     {
         $handle = $this->sweptStaffAccount();

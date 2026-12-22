@@ -29,6 +29,22 @@ A code core-auth answers with `invalid_grant` asks the
 person to start again; any other failure at core-auth, a wrong client
 secret included, is a 503 logged as an error.
 
+**Getting there.** Core Cloud's **Sign in to CMS** opens the start route.
+The site offers two ways in that clients do not see. `<cp>/inly` (on most
+sites `/admin/inly`) redirects to the start route; it sits under the CP's
+route, so it cannot take a page from the site, and it answers before the CP's
+sign-in check. On Statamic's login page, an address at one of
+`staff_sign_in.email_domains` (`inly.se`) hides the password and the other
+rows of the form and shows **Continue with Core Cloud**, which opens the start
+route, as pressing Enter in the address field then does. A browser that has
+signed in as staff before carries `core_web_staff_browser` (a year, not
+httpOnly, naming no one and granting nothing), and its login page shows
+**Sign in with Core Cloud** without typing anything. The page is Statamic's
+Vue page, so a script core-web adds to every CP page (`Statamic::inlineScript`)
+waits for the login form and adds to it, finding its rows from their inputs.
+With CMS sign-in on, the login page is Core's and none of this shows there;
+`<cp>/inly` still works.
+
 **Which account.** On Statamic Pro each person gets a super account of their
 own, stamped with their core-auth subject (`core_web_staff_sub`) and holding
 no password; an address change at core-auth follows to it. An account at

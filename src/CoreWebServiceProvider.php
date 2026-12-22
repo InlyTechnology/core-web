@@ -104,6 +104,8 @@ use Inly\CoreWeb\Snapshots\WarmSnapshotsCommand;
 use Inly\CoreWeb\StaffSignIn\EndStaffSessions;
 use Inly\CoreWeb\StaffSignIn\PasskeyForSweptAccount;
 use Inly\CoreWeb\StaffSignIn\PruneStaffAccountsCommand;
+use Inly\CoreWeb\StaffSignIn\StaffShortcut;
+use Inly\CoreWeb\StaffSignIn\StaffSignInController;
 use Inly\CoreWeb\StaticCaching\DefaultStrategy;
 use Inly\CoreWeb\StaticCaching\GuardedApplicationCacher;
 use Inly\CoreWeb\StaticCaching\SiteScopedInvalidator;
@@ -815,14 +817,38 @@ class CoreWebServiceProvider extends ServiceProvider
             ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
             ->pushMiddlewareToGroup('web', EndStaffSessions::class)
             ->pushMiddlewareToGroup('web', PasskeyForSweptAccount::class)
-            ->pushMiddlewareToGroup('statamic.cp', PasskeyForSweptAccount::class));
+            ->pushMiddlewareToGroup('statamic.cp', PasskeyForSweptAccount::class)
+            ->pushMiddlewareToGroup('statamic.cp', StaffShortcut::class));
         Event::listen(ImpersonationEnded::class, [EndStaffSessions::class, 'stopped']);
+        Statamic::inlineScript(self::staffLoginScript());
 
         if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core-web:prune-staff-accounts')
                 ->cron($cron)
                 ->withoutOverlapping());
         }
+    }
+
+    /**
+     * The login page's script with what it needs. Statamic prints inline
+     * scripts on every CP page, the login page included; the script acts on
+     * the login page alone. Paths, not URLs: the CP answers on every
+     * hostname of the site.
+     */
+    private static function staffLoginScript(): string
+    {
+        $action = trim((string) config('statamic.routes.action', '!'), '/');
+        $config = [
+            'url' => '/'.$action.'/core-web/staff-sign-in',
+            'login' => '/'.trim((string) config('statamic.cp.route', 'cp'), '/').'/auth/login',
+            'cookie' => StaffSignInController::KNOWN_BROWSER_COOKIE,
+            'domains' => array_values(array_filter((array) config('core-web.staff_sign_in.email_domains', []), 'is_string')),
+            'signIn' => __('core-web::staff.sign_in_with_core_cloud'),
+            'continue' => __('core-web::staff.continue_with_core_cloud'),
+        ];
+
+        return 'window.CoreWebStaffSignIn = '.json_encode($config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR).";\n"
+            .file_get_contents(__DIR__.'/../resources/js/staff-sign-in-login.js');
     }
 
     /**
