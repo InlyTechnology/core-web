@@ -74,7 +74,7 @@
         email.addEventListener('input', update);
         // Enter in the address field: a form whose submit button is not rendered may not submit at all.
         email.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' && isStaff(email.value)) {
+            if (event.key === 'Enter' && !event.isComposing && isStaff(email.value)) {
                 event.preventDefault();
                 window.location.assign(config.url);
             }

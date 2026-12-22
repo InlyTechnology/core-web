@@ -44,7 +44,7 @@ httpOnly or encrypted, naming no one and granting nothing), and its login page s
 Vue page, so a script core-web adds to every CP page (`Statamic::inlineScript`)
 waits for the login form and adds to it, finding its rows from their inputs.
 With CMS sign-in on, the login page is Core's (unless
-`cms_sign_in.local_password_sign_in` is on) and none of this shows there;
+`cms_sign_in.local_password_sign_in` restores it with `APP_ENV=local`) and none of this shows there;
 `<cp>/inly` still works.
 
 **Which account.** On Statamic Pro each person gets a super account of their
