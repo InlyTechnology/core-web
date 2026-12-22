@@ -26,7 +26,7 @@ class PasskeyForSweptAccount
             return $next($request);
         }
 
-        // Every Statamic user id is a uuid; a handle that is none names no account to ask about.
+        // Only a uuid id is asked about; a handle that is none goes on to Statamic.
         $id = self::decode($request->input('response.userHandle'));
 
         if ($id === null || ! Str::isUuid($id)) {
@@ -55,8 +55,7 @@ class PasskeyForSweptAccount
      */
     private static function accountGone(string $id): string
     {
-        // The version digit opens the third group.
-        if ($id[14] !== '5') {
+        if (! Str::isUuid($id, 5)) {
             return 'passkey_account_deleted';
         }
 
