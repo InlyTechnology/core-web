@@ -814,6 +814,7 @@ return [
     | idle_hours / prune_schedule: an account staff sign-in created is
     | deleted once this long has passed since its last sign-in, by
     | `core-web:prune-staff-accounts` on this cron; null schedules nothing.
+    | A `content:login` approved through staff sign-in ends as long after it.
     |
     | rate_limit: sign-ins a minute from one address. timeout: seconds to
     | wait for core-auth.
@@ -848,7 +849,8 @@ return [
     | one serve as a remote (trying the flow out between two checkouts).
     |
     | token_days: how long a machine's token lives unused; every use pushes
-    | its expiry this far out again.
+    | its expiry this far out again. One approved through staff sign-in ends
+    | with staff_sign_in.idle_hours instead (docs/content-pull.md).
     |
     | tokens: where the live site keeps its tokens (only their hashes).
     | `driver` files: one file each on a filesystem `disk`, under `path`; a

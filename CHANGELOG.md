@@ -6,6 +6,51 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Staff keep their drafts**: an account staff sign-in makes gets the same
+  id each time, so a person whose account was deleted after a day and made
+  again can push over their own drafts and proposals. See
+  `docs/staff-sign-in.md`, Which account.
+- **A staff `content:login` says when it ends**: a day after the staff
+  sign-in, with the approval page, the command and the refusal afterwards
+  naming the time. On Solo it ends too, where it kept working as the
+  client's account. See `docs/content-pull.md`, Inly staff.
+- **The `content:login` link offers staff sign-in** on a site that has it,
+  and leads back to the approval.
+- **`content:push --take-over`** makes a pushed draft yours whose account is
+  gone, and the refusal says when it can. See `docs/content-push.md`,
+  Taking over a draft with no account.
+- **Refusals no longer say to discard a page draft in the CP**, which has no
+  way to: they say to publish it, and how to make the change again on what
+  the site then holds. `--force` is suggested only over a draft of your own.
+- **An impersonation ends with the account behind it**: on a site with staff
+  sign-in, a CP session impersonating a user is signed out once the
+  impersonator's account is deleted.
+
+### Upgrade notes
+
+- **Drafts staff pushed before this version still belong to a deleted
+  account**, or will when the account they were pushed with is deleted: it
+  keeps its old id until then. Nothing to do until someone changes one of
+  those files and pushes it: the push is then refused as `held`. From the
+  checkout the draft was pushed from, run
+  `php artisan content:push --take-over --dry-run <paths>`, read what it
+  takes over, and run it again without `--dry-run`. Verify in the CP that the
+  entry's draft holds the change.
+- **A pushed draft an editor saved in the CP before this version** without
+  changing it looks like the push's own once that editor's account is
+  deleted, so `--take-over` takes it. One they changed is refused, unless the
+  file says the same.
+- **A `content:login` staff approved before this version as a client's
+  account keeps working** for as long as it is used: on Solo every one, on
+  Pro one approved while impersonating a user. Revoke the
+  machines the client does not know under **Tools → Content sync** in the CP
+  and sign in again; the list then shows an expiry within a day.
+- **A site on staff sign-in shows a new page before the CP's sign-in** when
+  someone runs `content:login` and is not signed in. Nothing to do; run it
+  once and check that both links lead to the approval.
+
 ## v0.57.0
 
 - **Structured data from config**: `seo.structured_data` adds the company

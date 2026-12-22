@@ -16,11 +16,15 @@ use Statamic\Contracts\Auth\User;
  * only as its sha256 (core-web.content_sync.tokens): one JSON file each on a
  * filesystem disk by default, since many Statamic sites have no database, or
  * a database table where several servers or deploys must see the same
- * tokens. Its lifetime slides: every use pushes the expiry `token_days` out again.
+ * tokens. Its lifetime slides: every use pushes the expiry `token_days` out
+ * again, except for a staff token, which ends when it was issued to.
  */
 class SyncTokens
 {
     public const PREFIX = 'cws_';
+
+    /** Marks a token whose end is fixed. In the token itself, so a published token table needs no new column. */
+    public const STAFF_PREFIX = 'cws_staff_';
 
     /** A use within this many seconds of the last one writes nothing, so a pull's pages do not rewrite the record each time. */
     private const TOUCH_AFTER = 60;
@@ -51,22 +55,25 @@ class SyncTokens
         return Storage::build(['driver' => 'local', 'root' => storage_path('app/private'), 'visibility' => 'private', 'throw' => false]);
     }
 
-    /** @return array{0: string, 1: SyncToken} the token, shown once, and what is kept of it */
-    public function issue(User $user, string $machine): array
+    /**
+     * @param  ?CarbonImmutable  $endsAt  when a login made through staff sign-in ends (StaffAccounts::accessEnds()), however much it is used
+     * @return array{0: string, 1: SyncToken} the token, shown once, and what is kept of it
+     */
+    public function issue(User $user, string $machine, ?CarbonImmutable $endsAt = null): array
     {
-        $token = self::PREFIX.Str::random(48);
+        $token = ($endsAt === null ? self::PREFIX : self::STAFF_PREFIX).Str::random(48);
         $now = CarbonImmutable::now();
 
-        $record = new SyncToken((string) Str::uuid(), self::hash($token), (string) $user->id(), $machine, $now, null, $now->addDays($this->days));
+        $record = new SyncToken((string) Str::uuid(), self::hash($token), (string) $user->id(), $machine, $now, null, $endsAt ?? $now->addDays($this->days));
         $this->store->put($record);
 
         return [$token, $record];
     }
 
-    /** The live record of a token, its expiry pushed out by this use; null for an unknown, revoked or expired one. */
+    /** The live record of a token, its expiry pushed out by this use unless its end is fixed; null for an unknown, revoked or expired one. */
     public function use(string $token): ?SyncToken
     {
-        if (preg_match('/^'.self::PREFIX.'[A-Za-z0-9]{48}$/', $token) !== 1) {
+        if (preg_match('/^'.self::PREFIX.'(staff_)?[A-Za-z0-9]{48}$/', $token) !== 1) {
             return null;
         }
 
@@ -88,7 +95,7 @@ class SyncTokens
             return $record;
         }
 
-        $record = $record->used($now, $now->addDays($this->days));
+        $record = $record->used($now, str_starts_with($token, self::STAFF_PREFIX) ? $record->expiresAt : $now->addDays($this->days));
 
         return $this->store->touch($record->hash, $now, $record->expiresAt) ? $record : null;
     }

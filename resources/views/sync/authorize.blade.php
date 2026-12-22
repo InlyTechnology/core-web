@@ -40,7 +40,7 @@
                             <li>{{ __('core-web::sync.grant_push') }}</li>
                         @endif
                     </ul>
-                    <p class="mt-3 text-gray-500 dark:text-gray-400">{{ __('core-web::sync.revoke_hint') }}</p>
+                    <p class="mt-3 text-gray-500 dark:text-gray-400">{{ $ends === null ? __('core-web::sync.revoke_hint') : __('core-web::sync.staff_ends_hint', ['when' => $ends]) }}</p>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">

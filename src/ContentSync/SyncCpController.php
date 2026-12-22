@@ -6,6 +6,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Inly\CoreWeb\StaffSignIn\StaffAccounts;
 use Statamic\Facades\User;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,6 +23,7 @@ class SyncCpController
 
         $code = (string) $request->query('code', '');
         $pending = $code === '' ? null : $devices->pending($code);
+        $endsAt = StaffAccounts::accessEnds(User::current(), $request->session());
 
         return self::unframed(response()->view('core-web::sync.authorize', [
             'title' => __('core-web::sync.authorize_title'),
@@ -31,6 +33,7 @@ class SyncCpController
             'started' => isset($pending['started_at']) ? Carbon::createFromTimestamp($pending['started_at'])->diffForHumans() : null,
             'unknown' => $code !== '' && $pending === null,
             'site' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: rtrim((string) config('app.url'), '/'),
+            'ends' => $endsAt === null ? null : RemoteSite::when($endsAt),
             'push' => filter_var(config('core-web.content_sync.push', true), FILTER_VALIDATE_BOOLEAN) && AuthenticateSyncToken::mayPush(User::current()),
         ]));
     }
@@ -39,7 +42,15 @@ class SyncCpController
     {
         self::assertMayPull();
 
-        if (! $devices->approve((string) $request->input('code'), User::current())) {
+        $code = (string) $request->input('code');
+        $endsAt = StaffAccounts::accessEnds(User::current(), $request->session());
+
+        // A staff account can outlive its own hours until the next sweep.
+        if ($endsAt !== null && $endsAt->isPast()) {
+            return self::unframed(redirect(cp_route('core-web.sync.authorize', ['code' => $code]))->with('error', __('core-web::sync.staff_sign_in_ended')));
+        }
+
+        if (! $devices->approve($code, User::current(), $endsAt)) {
             return self::unframed(redirect(cp_route('core-web.sync.authorize'))->with('error', __('core-web::sync.code_unknown')));
         }
 

@@ -136,6 +136,7 @@ use Statamic\Events\FieldsetReset;
 use Statamic\Events\FieldsetSaved;
 use Statamic\Events\GlobalSetDeleted;
 use Statamic\Events\GlobalVariablesSaved;
+use Statamic\Events\ImpersonationEnded;
 use Statamic\Events\LocalizedTermDeleted;
 use Statamic\Events\LocalizedTermSaved;
 use Statamic\Events\RevisionDeleted;
@@ -761,6 +762,10 @@ class CoreWebServiceProvider extends ServiceProvider
 
         Statamic::pushCpRoutes(fn () => require __DIR__.'/../routes/sync-cp.php');
 
+        if (self::enabled('staff_sign_in')) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/sync-sign-in.php');
+        }
+
         Nav::extend(function ($nav): void {
             $user = User::current();
 
@@ -808,6 +813,7 @@ class CoreWebServiceProvider extends ServiceProvider
         Statamic::booted(fn () => $this->app->make(Router::class)
             ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
             ->pushMiddlewareToGroup('web', EndStaffSessions::class));
+        Event::listen(ImpersonationEnded::class, [EndStaffSessions::class, 'stopped']);
 
         if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core-web:prune-staff-accounts')
