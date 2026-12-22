@@ -102,6 +102,7 @@ use Inly\CoreWeb\Snapshots\SnapshotStore;
 use Inly\CoreWeb\Snapshots\UncacheableWhileDegraded;
 use Inly\CoreWeb\Snapshots\WarmSnapshotsCommand;
 use Inly\CoreWeb\StaffSignIn\EndStaffSessions;
+use Inly\CoreWeb\StaffSignIn\PasskeyForSweptAccount;
 use Inly\CoreWeb\StaffSignIn\PruneStaffAccountsCommand;
 use Inly\CoreWeb\StaticCaching\DefaultStrategy;
 use Inly\CoreWeb\StaticCaching\GuardedApplicationCacher;
@@ -812,7 +813,8 @@ class CoreWebServiceProvider extends ServiceProvider
         // Statamic defines the CP group when it boots; first in it, so a session it ends meets the CP's own sign-in check. In `web` too, for the front end's routes on the same guard.
         Statamic::booted(fn () => $this->app->make(Router::class)
             ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
-            ->pushMiddlewareToGroup('web', EndStaffSessions::class));
+            ->pushMiddlewareToGroup('web', EndStaffSessions::class)
+            ->pushMiddlewareToGroup('statamic.cp', PasskeyForSweptAccount::class));
         Event::listen(ImpersonationEnded::class, [EndStaffSessions::class, 'stopped']);
 
         if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {

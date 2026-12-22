@@ -6,6 +6,16 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **A passkey whose account is gone says so**: signing in with a passkey made
+  on an account staff sign-in had made, after the sweep deleted that account,
+  answered 500 and the login page showed "Server Error". It now answers 422
+  with a message that leads to staff sign-in, which makes the account again
+  under the same id, after which the passkey works. A passkey made before
+  v0.58.0 named an id that never comes back: remove it from the
+  authenticator and add a new one. See `docs/staff-sign-in.md`, How long.
+
 ## v0.59.0
 
 - **An unpublished entry nobody saved is no longer held**: an entry with no

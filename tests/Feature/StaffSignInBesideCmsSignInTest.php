@@ -22,4 +22,10 @@ class StaffSignInBesideCmsSignInTest extends StaffSignInTest
         $this->get($this->cp('collections'))->assertOk();
         $this->assertAuthenticated('web');
     }
+
+    /** CMS sign-in refuses every passkey sign-in before it reaches Statamic, so nothing here answers 500. */
+    public function test_a_passkey_whose_account_the_sweep_deleted_says_why(): void
+    {
+        $this->postJson($this->cp('auth/passkeys'), ['response' => ['userHandle' => 'YQ']])->assertForbidden();
+    }
 }

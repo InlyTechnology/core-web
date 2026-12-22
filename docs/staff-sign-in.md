@@ -56,7 +56,11 @@ person who loses the grant loses the account within about 30 hours. Signing in a
 does not count as a staff sign-in, so it does not keep the account. A
 machine they signed in with `content:login` stops within the same time, and
 the login page leads staff to this sign-in
-([Content pull](content-pull.md), **Inly staff**). With
+([Content pull](content-pull.md), **Inly staff**). A passkey added to such an
+account stays in the person's authenticator after the account is deleted:
+signing in with it then answers that the account is gone (422) and points to
+staff sign-in, which makes the account again under the same id, and the
+passkey works again. With
 CMS sign-in on, the accounts staff sign-in made resolve beside Core's own.
 
 Where users live in the database (on Laravel Cloud), the `users` table needs

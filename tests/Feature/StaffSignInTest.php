@@ -417,6 +417,30 @@ class StaffSignInTest extends CmsSignInTestCase
         $this->assertNotNull(User::find($client->id()));
     }
 
+    public function test_a_passkey_whose_account_the_sweep_deleted_says_why(): void
+    {
+        $this->signIn();
+        $id = (string) User::findByEmail('anna@inly.se')->id();
+        Auth::guard('web')->logout();
+
+        $this->travel(25)->hours();
+        $this->artisan('core-web:prune-staff-accounts')->assertSuccessful();
+
+        $this->postJson($this->cp('auth/passkeys'), ['response' => ['userHandle' => self::b64($id)]])
+            ->assertStatus(422)
+            ->assertJson(['message' => __('core-web::staff.passkey_account_gone')]);
+    }
+
+    public function test_a_passkey_whose_account_exists_goes_on_to_statamic(): void
+    {
+        $this->signIn();
+        $id = (string) User::findByEmail('anna@inly.se')->id();
+        Auth::guard('web')->logout();
+
+        $this->postJson($this->cp('auth/passkeys'), ['response' => ['userHandle' => self::b64($id)]])
+            ->assertJsonMissing(['message' => __('core-web::staff.passkey_account_gone')]);
+    }
+
     public function test_an_unknown_key_reads_the_keys_again_only_once_a_minute(): void
     {
         $this->signIn()->assertRedirect();
