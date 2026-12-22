@@ -29,6 +29,24 @@ A code core-auth answers with `invalid_grant` asks the
 person to start again; any other failure at core-auth, a wrong client
 secret included, is a 503 logged as an error.
 
+**Getting there.** Core Cloud's **Sign in to CMS** opens the start route.
+The site offers two ways in that clients do not see. `<cp>/inly` (on most
+sites `/admin/inly`) redirects to the start route; it sits under the CP's
+route, so it cannot take a page from the site, and it answers before the CP's
+sign-in check. On Statamic's login page, an address at one of
+`staff_sign_in.email_domains` (`inly.se`) hides the password and the other
+rows of the form and shows **Continue with Core Cloud**, which opens the start
+route, as pressing Enter in the address field then does; the "Forgot
+password?" link is hidden with them. A browser that has
+signed in as staff before carries `core_web_staff_browser` (a year, not
+httpOnly or encrypted, naming no one and granting nothing), and its login page shows
+**Sign in with Core Cloud** without typing anything. The page is Statamic's
+Vue page, so a script core-web adds to every CP page (`Statamic::inlineScript`)
+waits for the login form and adds to it, finding its rows from their inputs.
+With CMS sign-in on, the login page is Core's (unless
+`cms_sign_in.local_password_sign_in` restores it with `APP_ENV=local`) and none of this shows there;
+`<cp>/inly` still works.
+
 **Which account.** On Statamic Pro each person gets a super account of their
 own, stamped with their core-auth subject (`core_web_staff_sub`) and holding
 no password; an address change at core-auth follows to it. An account at
@@ -56,7 +74,17 @@ person who loses the grant loses the account within about 30 hours. Signing in a
 does not count as a staff sign-in, so it does not keep the account. A
 machine they signed in with `content:login` stops within the same time, and
 the login page leads staff to this sign-in
-([Content pull](content-pull.md), **Inly staff**). With
+([Content pull](content-pull.md), **Inly staff**). A passkey added to such an
+account stays in the person's authenticator after the account is deleted.
+Signing in with it then answers why (422) instead of Statamic's "Server
+Error". Where users live in a database table with uuid ids (as on Laravel
+Cloud) the passkey is kept beside the account, so signing in as Inly staff
+again (Core Cloud's **Sign in to CMS** links here) makes the account under
+the same id and the passkey works again. Where users are files the passkey is
+deleted with the account: after signing in as Inly staff, remove it from the
+authenticator and add a new one. A passkey made on an account before v0.58.0,
+or on any account staff sign-in did not make, names an id that never comes
+back, and its answer says to remove it. With
 CMS sign-in on, the accounts staff sign-in made resolve beside Core's own.
 
 Where users live in the database (on Laravel Cloud), the `users` table needs

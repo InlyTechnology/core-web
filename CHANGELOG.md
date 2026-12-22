@@ -23,6 +23,21 @@ one it moves to. Before 1.0 such a release bumps the minor version.
   today, with or without this release: replace it with a plain address. A
   site that wants Inly's submissions to reach the form's recipients adds
   `'test_senders' => []` beside `from` in its own `mail` block.
+## v0.61.0
+
+- **Staff reach staff sign-in without Core Cloud**: `<cp>/inly` starts it,
+  an `@inly.se` address on the CP's login page turns the form into
+  **Continue with Core Cloud** (`staff_sign_in.email_domains`), and a
+  browser that signed in as staff before sees **Sign in with Core Cloud**
+  there. Clients see nothing new. See `docs/staff-sign-in.md`, Getting
+  there.
+
+- **A passkey whose account is gone says why**: signing in with a passkey
+  whose account was deleted (by the staff sweep or otherwise), or that is no
+  longer on its account, answered 500 and the login page showed "Server
+  Error". It now answers 422 with what to do next, on the CP's and the front
+  end's passkey sign-in. See
+  `docs/staff-sign-in.md`, How long.
 
 ## v0.60.0
 

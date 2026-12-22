@@ -2,6 +2,9 @@
 
 namespace Inly\CoreWeb\Tests\Feature;
 
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+
 /** Staff sign-in on a site whose CP otherwise signs in from Core alone. */
 class StaffSignInBesideCmsSignInTest extends StaffSignInTest
 {
@@ -21,5 +24,23 @@ class StaffSignInBesideCmsSignInTest extends StaffSignInTest
 
         $this->get($this->cp('collections'))->assertOk();
         $this->assertAuthenticated('web');
+    }
+
+    /** The login page is Core's here, so it redirects and there is no page for the script. */
+    public function test_the_login_page_carries_the_staff_script(): void
+    {
+        $this->get($this->cp('auth/login'))->assertRedirect();
+    }
+
+    /** CMS sign-in refuses every passkey sign-in before it reaches Statamic, so nothing here answers 500 or explains. */
+    protected function assertPasskeyAnswer(TestResponse $response, string $key): void
+    {
+        $response->assertForbidden();
+    }
+
+    #[DataProvider('handlesLeftToStatamic')]
+    public function test_any_other_passkey_sign_in_goes_on_to_statamic(string $handle): void
+    {
+        $this->postJson($this->cp('auth/passkeys'), ['response' => ['userHandle' => $handle]])->assertForbidden();
     }
 }

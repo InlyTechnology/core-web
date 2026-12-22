@@ -828,6 +828,10 @@ return [
     | rate_limit: sign-ins a minute from one address. timeout: seconds to
     | wait for core-auth.
     |
+    | email_domains: an address at one of these, typed on the CP's login
+    | page, turns the form into "Continue with Core Cloud"
+    | (docs/staff-sign-in.md, Getting there).
+    |
     */
 
     'staff_sign_in' => [
@@ -839,6 +843,7 @@ return [
         'prune_schedule' => '17 */6 * * *',
         'rate_limit' => 10,
         'timeout' => 10,
+        'email_domains' => ['inly.se'],
     ],
 
     /*
