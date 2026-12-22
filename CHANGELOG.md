@@ -6,6 +6,14 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Core login access opens a website's control panel**: staff sign-in now
+  lets in anyone core-auth names as holding the `cli` grant (whoever may run
+  `core login`), not only holders of the `developer` grant. It reads the
+  `inly_grants` claim core-auth sends from core-workers#150; the
+  `developer` role keeps working as before. See `docs/staff-sign-in.md`.
+
 ## v0.63.1
 
 - **The content checks widget's all-clear line reads as a row**: the label on

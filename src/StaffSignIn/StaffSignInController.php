@@ -14,8 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Signs one of Inly's people into the CP through core-auth: the authorization
  * code flow with PKCE, state and nonce kept in the session, the id_token
- * checked here, and only a person core-auth names as holding the `developer`
- * grant for this site let in (StaffAccounts picks the account).
+ * checked here, and only a person core-auth names as holding core login
+ * access or the `developer` grant for this site let in (StaffAccounts picks
+ * the account).
  */
 class StaffSignInController
 {
@@ -110,7 +111,7 @@ class StaffSignInController
         $person = self::person($claims);
 
         if ($person === null) {
-            Log::warning('Staff sign-in: refused someone without the developer grant', ['sub' => $claims['sub'] ?? null, 'ip' => $request->ip()]);
+            Log::warning('Staff sign-in: refused someone without core login access or the developer grant', ['sub' => $claims['sub'] ?? null, 'ip' => $request->ip()]);
 
             return self::explain(__('core-web::staff.not_a_developer'), 403);
         }
@@ -141,9 +142,11 @@ class StaffSignInController
     }
 
     /**
-     * One of Inly's people holding `developer` here: core-auth gives Inly's
-     * people a `staff:` subject and an address it vouches for, and adds
-     * `inly_role` only for a live grant on this site or on every site.
+     * One of Inly's people with Core access: core-auth gives Inly's people a
+     * `staff:` subject and an address it vouches for, and lists in
+     * `inly_grants` the live grants that count here: `cli` (core login
+     * access) or `developer` on this site or every site. `inly_role` is the
+     * older claim for `developer` alone.
      *
      * @param  array<string, mixed>  $claims
      * @return array{sub: string, email: string, name: string}|null
@@ -153,12 +156,22 @@ class StaffSignInController
         $sub = $claims['sub'] ?? null;
         $email = $claims['email'] ?? null;
 
-        if (! is_string($sub) || ! str_starts_with($sub, 'staff:') || ($claims['inly_role'] ?? null) !== 'developer'
+        if (! is_string($sub) || ! str_starts_with($sub, 'staff:') || ! self::hasCoreAccess($claims)
             || ($claims['email_verified'] ?? null) !== true || ! is_string($email) || ! CmsUsers::isUsableEmail($email)) {
             return null;
         }
 
         return ['sub' => $sub, 'email' => $email, 'name' => is_string($claims['name'] ?? null) ? $claims['name'] : ''];
+    }
+
+    /** @param  array<string, mixed>  $claims */
+    private static function hasCoreAccess(array $claims): bool
+    {
+        $grants = is_array($claims['inly_grants'] ?? null) ? $claims['inly_grants'] : [];
+
+        return ($claims['inly_role'] ?? null) === 'developer'
+            || in_array('cli', $grants, true)
+            || in_array('developer', $grants, true);
     }
 
     /** On this request's host: the callback is registered at core-auth on every hostname of the site. */

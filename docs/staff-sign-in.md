@@ -2,8 +2,9 @@
 
 `features.staff_sign_in` lets Inly's own people into a site's control panel
 through core-auth, the OpenID provider Core's developer
-sign-in uses. Only someone holding the `developer` grant for the site (or
-for every site) gets in. It sits beside the site's own sign-in (Statamic's
+sign-in uses. Only Inly's people with Core access get in: anyone who may
+run `core login` (the `cli` grant), or who holds the `developer` grant for
+the site or for every site. It sits beside the site's own sign-in (Statamic's
 login, or [CMS sign-in](cms-sign-in.md)) and changes neither.
 
 ```php
@@ -19,7 +20,7 @@ start route answers 503. A person starts at the start route.
 |---|---|---|
 | Start | `GET /!/core-web/staff-sign-in?next=<path>` redirects to `{issuer}/oidc/authorize` | Keeps state, nonce and a PKCE verifier in the session for 30 minutes; `next` only as a path on this site |
 | Callback | core-auth sends the browser to `GET /!/core-web/staff-sign-in/callback?code=…&state=…`, on the host it started from | The state is the session's and is spent; the code is redeemed at `{issuer}/oidc/token` on the site's client (HTTP Basic) with the verifier |
-| id_token | ES256, checked against `{issuer}/oidc/jwks` (cached 10 minutes, read again for an unknown key at most once a minute) | `iss`, `aud` = the client id, `exp`, `nbf`, `iat`, the session's nonce; a `staff:` subject, `email_verified`, and `inly_role` = `developer` |
+| id_token | ES256, checked against `{issuer}/oidc/jwks` (cached 10 minutes, read again for an unknown key at most once a minute) | `iss`, `aud` = the client id, `exp`, `nbf`, `iat`, the session's nonce; a `staff:` subject, `email_verified`, and `cli` or `developer` in `inly_grants` (or `inly_role` = `developer`, which core-auth sent before `inly_grants`) |
 
 Both routes are in `web` and throttled (`staff_sign_in.rate_limit` a minute
 from one address), and every answer is `Cache-Control: no-store`. A refusal
@@ -51,7 +52,9 @@ With CMS sign-in on, the login page is Core's (unless
 own, stamped with their core-auth subject (`core_web_staff_sub`) and holding
 no password; an address change at core-auth follows to it. An account at
 the same address that staff sign-in did not make, the client's or Core's, is
-never taken over: the sign-in is refused (409). On Solo, which allows one
+never taken over: the sign-in is refused (409). Core login access (`cli`) is
+granted on every site at once, so a `cli` holder gets in on every website
+with staff sign-in. On Solo, which allows one
 account, everyone signs into the site's one account as it is, changing
 nothing on it; a site with no account gets one made as on Pro, and a site
 holding more than one is refused.
