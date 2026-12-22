@@ -121,6 +121,8 @@
     "Images missing alt text": "Bilder utan alt-text",
     "Counting": "Räknar",
     "All clear": "Allt klart",
+    "All checks are clear": "Alla kontroller är klara",
+    ":count other check is clear|:count other checks are clear": ":count annan kontroll är klar|:count andra kontroller är klara",
     "Counting the images. Reload the page in a moment.": "Räknar bilderna. Ladda om sidan om en stund.",
     "Every image in :container has alt text.": "Alla bilder i :container har alt-text.",
     "Add alt text": "Lägg till alt-text",

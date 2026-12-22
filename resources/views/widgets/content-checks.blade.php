@@ -5,12 +5,10 @@
             <div>
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-medium">{{ $row['description'] }}</span>
-                    @if ($row['error'])
+                    @if ($row['failed'])
                         <ui-badge color="red" text="{{ __('Failed') }}"></ui-badge>
                     @elseif ($row['ran_at'] === null)
                         <ui-badge text="{{ __('Not run yet') }}"></ui-badge>
-                    @elseif ($row['count'] === 0)
-                        <ui-badge color="green" text="{{ __('All clear') }}"></ui-badge>
                     @else
                         <ui-badge color="amber" text="{{ $row['count'] }}"></ui-badge>
                     @endif
@@ -28,5 +26,19 @@
                 @endforeach
             </div>
         @endforeach
+        @if ($clear !== [])
+            <details>
+                {{-- No flex on the summary: it would hide the marker that shows the line opens. --}}
+                <summary class="cursor-pointer">
+                    <span class="font-medium">{{ $clearLabel }}</span>
+                    <ui-badge color="green" text="{{ __('All clear') }}"></ui-badge>
+                </summary>
+                <ul class="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400">
+                    @foreach ($clear as $description)
+                        <li v-pre>{{ $description }}</li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
     </div>
 </ui-widget>
