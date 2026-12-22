@@ -4,6 +4,9 @@ namespace Inly\CoreWeb\Cloud;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Facade;
+use Statamic\Contracts\Globals\GlobalVariablesRepository;
+use Statamic\Facades\Blink;
 
 /**
  * One content:import step, run in-process with nothing left on a queue: Cloud caches config at build, so a QUEUE_CONNECTION handed to the step's process is never read.
@@ -32,6 +35,10 @@ class ImportStepCommand extends Command
         if (! $this->option('with-search')) {
             config(['statamic.search.indexes' => ['cp' => ['driver' => 'null']]]);
         }
+
+        // What boot read from the still-empty database, which import-globals would import instead of the files (docs/laravel-cloud.md, First deploy).
+        Facade::clearResolvedInstance(GlobalVariablesRepository::class);
+        Blink::flush();
 
         return Artisan::call($this->argument('line'), [], $this->output);
     }

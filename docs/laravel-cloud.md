@@ -170,7 +170,18 @@ entries table doesn't hold yet, so the trees come out empty. So entries go
 first, then trees, then the rest, with URIs and order recomputed last. Each
 import also runs in its own process: in one process the entry import leaves
 the still-empty database trees cached, and the tree import would save those
-instead of the files.
+instead of the files. Booting such a process can read the still-empty
+database too (the button fieldset asks the `seo` global for a tracker when
+the cache doesn't hold the answer), so each step first drops the resolved
+global variables facade and flushes Blink.
+
+The driver's globals import exits 0 whatever it wrote, so the import
+compares `content/globals` with the table after it. A value that is not in
+fails the step and is named; a file whose site or global set no longer
+exists is not counted. With the Stache's watcher off, as on Cloud, the
+driver's import also misses a file added since the Stache cached its list,
+and `statamic:stache:clear` keeps that list (the driver excludes the store),
+so the error names the cache store to clear.
 
 Entry URIs, order and parents are written after the rows and the trees,
 one collection per process (up to an hour each), so a large site's set

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Process;
 use Inly\CoreWeb\CoreWebServiceProvider;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection;
+use Statamic\Facades\Site;
+use Statamic\Facades\Stache;
 use Throwable;
 
 /**
@@ -104,8 +106,10 @@ class ImportContentCommand extends Command
             'form submissions' => ['statamic:eloquent:import-forms', '--only-form-submissions', '--force'],
         ];
 
+        $checks = ['global variables' => fn (): ?string => $this->missingGlobals($db->table($prefix.'global_set_variables'))];
+
         foreach ($steps as $label => $command) {
-            if (! $this->step($label, $command)) {
+            if (! $this->step($label, $command, problem: $checks[$label] ?? null)) {
                 $this->line($this->rerun($db->table($prefix.'entries')));
 
                 return self::FAILURE;
@@ -291,6 +295,36 @@ class ImportContentCommand extends Command
         return in_array($limit, [false, ''], true) ? [] : ['-d', 'memory_limit='.$limit];
     }
 
+    /** The error naming the values of content/globals that are not in the table, or null (docs/laravel-cloud.md, First deploy). */
+    private function missingGlobals(Builder $rows): ?string
+    {
+        $sets = rtrim(Stache::store('globals')->directory(), '/');
+        $expected = [];
+
+        foreach (glob(rtrim(Stache::store('global-variables')->directory(), '/').'/*/*.yaml') ?: [] as $file) {
+            $handle = basename($file, '.yaml');
+            $site = basename(dirname($file));
+
+            if (Site::get($site) !== null && is_file("{$sets}/{$handle}.yaml")) {
+                $expected[] = "{$handle} ({$site})";
+            }
+        }
+
+        $missing = array_values(array_diff($expected, $rows->get(['handle', 'locale'])->map(fn (object $row): string => "{$row->handle} ({$row->locale})")->all()));
+
+        if ($missing === []) {
+            return null;
+        }
+
+        return sprintf(
+            '%d of the %d global values in content/globals did not reach the database: %s. The site would run without them. If their files are newer than the Stache\'s cache, clear it before the next run: `php artisan cache:clear %s`.',
+            count($missing),
+            count($expected),
+            implode(', ', array_slice($missing, 0, 10)).(count($missing) > 10 ? ', …' : ''),
+            config('statamic.stache.cache_store') ?: config('cache.default'),
+        );
+    }
+
     /** The import refuses to run again over the entries a failed run wrote, so the command to run next depends on them. */
     private function rerun(Builder $entries): string
     {
@@ -305,11 +339,13 @@ class ImportContentCommand extends Command
             : 'No entries were written. To run it again: `php artisan content:import`.';
     }
 
-    private function step(string $label, array $command, int $timeout = 600, bool $quiet = true, bool $search = false): bool
+    /** @param  (callable(): ?string)|null  $problem  what is wrong after a run that exited 0, which fails the step, or null */
+    private function step(string $label, array $command, int $timeout = 600, bool $quiet = true, bool $search = false, ?callable $problem = null): bool
     {
         $result = null;
         $timedOut = false;
-        $this->components->task($label, function () use ($command, $timeout, $search, &$result, &$timedOut) {
+        $error = null;
+        $this->components->task($label, function () use ($command, $timeout, $search, $problem, &$result, &$timedOut, &$error) {
             try {
                 $result = Process::timeout($timeout)->run(self::stepProcess($command, $search));
             } catch (ProcessTimedOutException $e) {
@@ -317,8 +353,12 @@ class ImportContentCommand extends Command
                 $timedOut = true;
             }
 
+            if ($result->successful() && $problem !== null) {
+                $error = $problem();
+            }
+
             // The task component matches TaskResult's values strictly, so a plain false would show DONE.
-            return $result->successful() ? TaskResult::Success->value : TaskResult::Failure->value;
+            return $result->successful() && $error === null ? TaskResult::Success->value : TaskResult::Failure->value;
         });
 
         if (! $quiet && $result->successful()) {
@@ -337,7 +377,11 @@ class ImportContentCommand extends Command
             }
         }
 
-        return $result->successful();
+        if ($error !== null) {
+            $this->error($error);
+        }
+
+        return $result->successful() && $error === null;
     }
 
     /** Twice the limit a step ran out of memory at, and at least 1G. */

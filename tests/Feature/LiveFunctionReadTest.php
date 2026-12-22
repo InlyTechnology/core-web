@@ -52,6 +52,8 @@ class LiveFunctionReadTest extends TestCase
 
     public function test_the_answer_is_kept_for_the_max_age_core_sends(): void
     {
+        // Unfrozen, the clock can pass a second between the first request and the travel, leaving 14.
+        $this->freezeTime();
         $this->fakeFunction();
 
         $this->getJson(self::URL)->assertOk()->assertHeader('Cache-Control', 'max-age=60, private');

@@ -27,6 +27,11 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 - **An impersonation ends with the account behind it**: on a site with staff
   sign-in, a CP session impersonating a user is signed out once the
   impersonator's account is deleted.
+- **`content:import` no longer leaves the globals out.** With `buttons` on
+  and a `seo` global, its global variables step imported none when it
+  started on a cold cache, and still said DONE. The step now also fails,
+  naming the values, when one in `content/globals` did not reach the
+  database. See `docs/laravel-cloud.md`, First deploy.
 
 ### Upgrade notes
 
