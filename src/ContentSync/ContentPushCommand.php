@@ -31,6 +31,7 @@ class ContentPushCommand extends Command
         {--dry-run : Check every file on the site and write nothing}
         {--partial : Write the files that pass even when others are refused}
         {--force : Push over a change made on the site since the last pull (never over someone else\'s draft)}
+        {--take-over : Take over what an earlier push left whose account is gone: a draft this checkout has as it is now, or a proposal pushed from your address}
         {--publish : Publish the drafts and apply the proposals once all are written, within your permissions (core-web.content_sync.push_publish on the site)}
         {--staged : Only files whose contents are as git\'s index has them (git add)}
         {--committed : Only files whose contents are as the last commit has them}
@@ -336,6 +337,7 @@ class ContentPushCommand extends Command
             'partial' => (bool) $this->option('partial'),
             'force' => (bool) $this->option('force'),
             'publish' => (bool) $this->option('publish'),
+            'take_over' => (bool) $this->option('take-over'),
         ];
     }
 
@@ -583,6 +585,10 @@ class ContentPushCommand extends Command
             }
 
             $this->line($line.(isset($result['cp_url']) ? "  {$result['cp_url']}" : ''));
+
+            if (isset($result['took_over'])) {
+                $this->line("  <comment>Takes over what {$result['took_over']} pushed, whose account on the site is gone.</comment>");
+            }
 
             if (isset($result['not_published'])) {
                 $this->line("  <comment>{$result['not_published']}</comment>");

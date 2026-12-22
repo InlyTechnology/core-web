@@ -61,8 +61,8 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - **Local content changes reach the live site only through `content:push`**, as drafts and proposals an editor
   publishes in the CP, with the local media files they name. Never copy content to a server another way.
 - **Pull before you change content**: `content:pull`, so the push knows which version you changed. A file changed
-  on the site since the pull is refused (`base_changed`); pull again and redo the change, never `--force` over an
-  editor's edit without the user's say.
+  on the site since the pull is refused (`base_changed`): keep a copy of your change, delete the file, pull and make
+  the change again. Never `--force` over an editor's edit without the user's say.
 - **Push exactly the files you changed, never everything.** The checkout may hold other people's unpushed edits,
   and a bare `content:push` sends all of them. An agent's push, in order:
   1. `php artisan content:status --json <paths>`: check that `push` lists exactly your files and nothing else.
@@ -77,6 +77,8 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - **`--partial` and `--publish` only on the user's say.** `--partial` writes what passes while others are refused,
   and `--publish` makes the push live where the site sets `content_sync.push_publish`; never turn that on for a
   site without the user's say. Dry-run a `--publish` push first.
+- **`--take-over` only on the user's say**, when a refusal (`held`) names it: it makes a draft yours that an earlier
+  push left and whose account is gone. Dry-run it first and show the user each `took_over`.
 
 ## CMS sign-in (`cms_sign_in`)
 
@@ -135,6 +137,8 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
   and `draft_validate` only inform it unless the site's normaliser enforces them, `draft_recommend` for a size or
   shape it aims for and may fall short of), a site fieldtype's stored shape in `drafts.schema.value_formats`, a Dictionary's keys with
   `DescribesStoredValue`; a `ContentSchema` subclass only for what none of these can say.
+- **Name the blocks that print the `<h1>` in `checks.headings.blocks`**, or `missing-headings` finds nothing, and the
+  blocks that show content nobody typed in (a form, a listing with an optional text) in `checks.body.own_content`.
 - A site's own checks subclass `Inly\CoreWeb\Checks\Check` and are listed in `checks.checks`.
 
 ## Forms, chat and live reads
@@ -185,8 +189,11 @@ types, which Core each environment pairs with) is in the site's own `CLAUDE.md` 
 - **The head is `<x-core-web::seo.head :page="$page ?? null" />`**, robots.txt, the sitemaps, the redirects and
   the page-not-found entry are the feature's routes and hooks: never Peak SEO beside it (boot fails), a
   `public/robots.txt`, a sitemap route or a social-card class of the site's own.
-- **SEO fields come from the `core-web::seo_*` fieldsets**; a site's own schema (its Organization, a block's
-  FAQPage) stays in its views, and markup for the head goes in `@push('core-web.seo')`.
+- **SEO fields come from the `core-web::seo_*` fieldsets**, and markup for the head goes in `@push('core-web.seo')`.
+- **The company, website and article schema is `seo.structured_data`** (`docs/seo.md#structured-data`), never written
+  in a layout or an article view: a site that still has its own removes it in the change that switches this on. Name
+  only fields whose values the site shows, and an article's byline in its collection's `author`. Schema for a block
+  or another type (`FAQPage`, `Product`, `Event`, `JobPosting`) stays in the view that renders it.
 - **A collection's social card is a row in `seo.social.collections`**, not code.
 - **The skip link is `<x-core-web::skip-link />`**, the first thing in `<body>`, pointing at the main content's
   id (`target`, `main-content` by default, falling back to `<main>`); the site imports `core-skip-link.css`. Never

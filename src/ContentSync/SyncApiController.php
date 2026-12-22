@@ -27,12 +27,13 @@ class SyncApiController
 
         $started = $devices->start(mb_substr($machine, 0, 100), (string) $request->ip());
         $uri = cp_route('core-web.sync.authorize');
+        $link = SyncSignInController::offered() ? route('core-web.sync.sign-in') : $uri;
 
         return new JsonResponse([
             'device_code' => $started['device_code'],
             'user_code' => $started['user_code'],
             'verification_uri' => $uri,
-            'verification_uri_complete' => $uri.'?'.http_build_query(['code' => $started['user_code']]),
+            'verification_uri_complete' => $link.'?'.http_build_query(['code' => $started['user_code']]),
             'expires_in' => $started['expires_in'],
             'interval' => $started['interval'],
         ]);
@@ -55,6 +56,7 @@ class SyncApiController
         return new JsonResponse([
             'token' => $result['token'],
             'expires_at' => $result['record']->expiresAt->toIso8601String(),
+            'staff' => $result['staff'],
             'user' => ['name' => (string) $result['user']->name(), 'email' => (string) $result['user']->email()],
         ]);
     }
@@ -136,6 +138,7 @@ class SyncApiController
             'assets.*.size' => ['nullable', 'integer', 'min:0'],
             'git_sha' => ['nullable', 'string', 'regex:/^[0-9a-f]{7,64}$/'],
             'publish' => ['nullable', 'boolean'],
+            'take_over' => ['nullable', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -154,6 +157,11 @@ class SyncApiController
         // Going live over a change made on the site since the pull would publish over an editor's edit unseen.
         if ($request->boolean('publish') && $request->boolean('force')) {
             return new JsonResponse(['error' => 'publish_force', 'message' => __('core-web::sync.push_publish_force')], 422);
+        }
+
+        // --force skips the check that this checkout has the draft as it is now, which is what makes taking it over safe.
+        if ($request->boolean('take_over') && $request->boolean('force')) {
+            return new JsonResponse(['error' => 'take_over_force', 'message' => __('core-web::sync.push_take_over_force')], 422);
         }
 
         $user = User::current();
@@ -192,7 +200,7 @@ class SyncApiController
             'draft' => $item['draft'] ?? null,
             'parent_id' => $item['parent_id'] ?? null,
             'arriving_assets' => $arriving[$i] ?? [],
-        ], $items, array_keys($items)), $request->boolean('partial'), $request->boolean('force'), $dryRun, $refusedAssets, $request->boolean('publish'));
+        ], $items, array_keys($items)), $request->boolean('partial'), $request->boolean('force'), $dryRun, $refusedAssets, $request->boolean('publish'), $request->boolean('take_over'));
 
         return new JsonResponse([...$result, 'assets' => array_values($statuses)]);
     }
@@ -316,7 +324,7 @@ class SyncApiController
         $name = (string) ($user->name() ?: $user->email());
         $machine = AuthenticateSyncToken::token($request)?->machine ?? '';
 
-        return new DraftAuthor($user, $name, DraftProvenance::make('content-push', [
+        return new DraftAuthor($user, $name, DraftProvenance::make(DraftProvenance::CONTENT_PUSH, [
             'by' => (string) $user->email(),
             'machine' => $machine,
             'git_sha' => $request->input('git_sha'),

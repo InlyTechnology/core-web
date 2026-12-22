@@ -16,6 +16,9 @@ package's values.
 | `archived-links` | Links into web archives and search caches instead of the pages themselves, in entries, globals and navigation trees (hosts in [Archived links](#archived-links)) | When the archived address is one of the site's own pages, fixed as `own-url-links` fixes it, and a global's link in a proposal. Another site's page, an own path with no entry, or an address written in text is named for an editor, with the address the archive copied |
 | `dead-targets` | Entry and asset references to things that no longer exist, and menu items whose entry is gone | None: which page or file takes their place is an editor's call |
 | `seo-gaps` | Published pages without a meta description, or with a title or description longer than a result shows (fields and lengths in `checks.seo`, Peak SEO's by default) | None generic; a source can draft the text |
+| `shared-descriptions` | Published pages with the same meta description as another page (the field in `checks.seo.description`). A translation and its original count as one page, and noindexed pages are left out | None: each page needs a text of its own |
+| `empty-pages` | Published pages with nothing on them but a title, such as a privacy policy whose text was never filled in ([below](#pages-without-content-or-a-main-heading)) | None |
+| `missing-headings` | Published pages none of whose blocks prints a main heading, once the site says which blocks do ([below](#pages-without-content-or-a-main-heading)) | None |
 
 ```php
 $checks = app(ContentChecks::class);
@@ -27,6 +30,46 @@ A finding's `id` is stable across runs. A fix finds the finding afresh
 first, and fixes everything fixable in the same entry, tree or global at
 once. A site adds its own checks (subclasses of `Inly\CoreWeb\Checks\Check`)
 to `checks.checks`, or leaves one out.
+
+## Pages without content or a main heading
+
+`shared-descriptions`, `empty-pages` and `missing-headings` read the
+published entries with an address, without redirects and the
+[page-not-found entry](seo.md#page-not-found). Each takes a list of
+`collections` (null: all of them) in its group: `checks.descriptions`,
+`checks.body` and `checks.headings`.
+
+```php
+'checks' => [
+    'body' => ['own_content' => ['contact_form']],
+    'headings' => ['blocks' => ['hero' => 'heading']],
+],
+```
+
+**`empty-pages`** reads what an editor filled in, by the blueprint's
+fieldtypes. A text, a picture, a list with items or a form is content. Not
+content are the title, the search fields (`seo_*`, `og_*` …), a block's
+heading, its settings (a select, a colour, a toggle), a block that is
+switched off and, outside the blocks, a reference (the author, the topics).
+In a block named in `checks.body.heroes` (`hero` by default) its own lines
+of text, the picture or video, a reference and a button's label are not
+either. When in doubt a page is not named:
+
+- A block outside a hero with nothing to fill in but a line of text, a
+  reference or settings (the latest news, a divider) counts as content: it
+  may draw it from elsewhere. A block that does so while its optional text
+  is empty is named in `checks.body.own_content`.
+- A page with a `template` of its own, a collection's mount and an entry
+  whose blueprint has no blocks, Bard or Markdown field are left to their
+  templates.
+
+**`missing-headings`** cannot see what a template prints, so the site names
+the blocks that print an `<h1>` in `checks.headings.blocks`: `['hero']` when
+the block always does, `['hero' => 'heading']` when it does once that field
+is filled. Until then it finds nothing. A level-1 heading written in a text
+counts too. Entries that cannot hold any of the blocks, or have a `template`
+of their own, are left out. A site whose template prints the title as `<h1>`
+when no block does needs no list.
 
 ## Archived links
 

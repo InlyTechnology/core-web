@@ -13,11 +13,14 @@ use Statamic\Contracts\Entries\Collection as CollectionContract;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Revision as RevisionFacade;
 use Statamic\Facades\Site;
+use Statamic\Facades\User;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Fields;
 use Statamic\Fieldtypes\Bard;
 use Statamic\Fieldtypes\Replicator;
+use Statamic\Revisions\Revision;
 use Statamic\Support\Str;
 use Throwable;
 
@@ -57,6 +60,12 @@ class DraftWriter
     /** @var list<string> `container::path` of the files a dry run's push uploads before it writes, which count as there */
     private array $arriving = [];
 
+    /** Whether this write may take a draft whose pusher's account is gone (`content:push --take-over`). */
+    private bool $takeOver = false;
+
+    /** Whose push left the draft this write took over; null when it took none. */
+    private ?string $tookOver = null;
+
     /** The normaliser of this write: the site's, or the one its source passed. */
     private DraftValueNormaliser $normaliser;
 
@@ -71,7 +80,7 @@ class DraftWriter
 
     /**
      * @param  DraftAuthor|Closure(): DraftAuthor  $author  a closure is called only once the request names an entry it may draft, so a refusal about the request comes before one about its author
-     * @param  array{collection: string, entry_id?: ?string, id?: ?string, site?: ?string, parent_id?: ?string, blueprint?: ?string, dry_run?: bool, fields: array<string, mixed>, block_changes?: ?array<string, list<mixed>>, base_hash?: ?string, arriving_assets?: list<string>}  $request
+     * @param  array{collection: string, entry_id?: ?string, id?: ?string, site?: ?string, parent_id?: ?string, blueprint?: ?string, dry_run?: bool, fields: array<string, mixed>, block_changes?: ?array<string, list<mixed>>, base_hash?: ?string, arriving_assets?: list<string>, take_over?: bool}  $request  `take_over`: only a source that checked it has the draft as it is now may ask it
      * @return array<string, mixed>
      *
      * @throws DraftRefused|ValidationException
@@ -82,6 +91,8 @@ class DraftWriter
         $this->dryRun = (bool) ($request['dry_run'] ?? false);
         $this->arriving = $this->dryRun ? array_values((array) ($request['arriving_assets'] ?? [])) : [];
         $this->blockChanged = [];
+        $this->takeOver = (bool) ($request['take_over'] ?? false);
+        $this->tookOver = null;
 
         if (! DraftableCollections::writable((string) $request['collection'])) {
             throw ValidationException::withMessages(['collection' => 'Drafts are written for '.implode(', ', DraftableCollections::handles()).' only; other content is edited in the CP.']);
@@ -538,7 +549,8 @@ class DraftWriter
 
     /**
      * Refuses a draft someone other than the author holds: their working
-     * copy, or an unpublished entry they saved last.
+     * copy, or an unpublished entry they saved last. One a push left whose
+     * account is gone may be taken over, when the write asks to.
      *
      * @throws DraftRefused
      */
@@ -550,21 +562,30 @@ class DraftWriter
             return;
         }
 
-        if ($holder['status'] !== self::STATUS_PUBLISHED) {
-            throw DraftRefused::heldBy($holder['user'], $holder['since'], workingCopy: $holder['status'] === self::STATUS_WORKING_COPY);
+        if ($holder['status'] === self::STATUS_PUBLISHED) {
+            return;
         }
+
+        if ($this->takeOver && $holder['left_by'] !== null) {
+            $this->tookOver = $holder['left_by'];
+
+            return;
+        }
+
+        throw DraftRefused::heldBy($holder['user'], $holder['since'], $holder['status'] === self::STATUS_WORKING_COPY, $holder['left_by']);
     }
 
     /**
      * Whose draft the entry is: the working copy's user, an unpublished
      * entry's last editor, or nobody's for a published one without a copy.
+     * `left_by` names who pushed it when that account is gone.
      *
-     * @return array{status: string, user: ?UserContract, since: ?CarbonInterface, message: ?string, via: ?string}
+     * @return array{status: string, user: ?UserContract, since: ?CarbonInterface, message: ?string, via: ?string, left_by: ?string}
      */
     private function holder(EntryContract $entry): array
     {
         if ($entry->revisionsEnabled() && $copy = $entry->workingCopy()) {
-            return ['status' => self::STATUS_WORKING_COPY, 'user' => $copy->user() ?: null, 'since' => $copy->date(), 'message' => $copy->message() ?: null, 'via' => DraftProvenance::via($copy)];
+            return ['status' => self::STATUS_WORKING_COPY, 'user' => $copy->user() ?: null, 'since' => $copy->date(), 'message' => $copy->message() ?: null, 'via' => DraftProvenance::via($copy), 'left_by' => self::leftBy(RevisionFacade::findWorkingCopyByKey($copy->key()))];
         }
 
         if (! $entry->published()) {
@@ -580,10 +601,40 @@ class DraftWriter
                 'since' => $entry->lastModified(),
                 'message' => $draftRevision?->message() ?: null,
                 'via' => DraftProvenance::via($draftRevision),
+                'left_by' => $user === null && self::isLastSave($entry, $revision) ? self::leftBy($revision) : null,
             ];
         }
 
-        return ['status' => self::STATUS_PUBLISHED, 'user' => null, 'since' => null, 'message' => null, 'via' => null];
+        return ['status' => self::STATUS_PUBLISHED, 'user' => null, 'since' => null, 'message' => null, 'via' => null, 'left_by' => null];
+    }
+
+    /** Whether the revision is the entry's last save: a CP save of an unpublished entry writes none. */
+    private static function isLastSave(EntryContract $entry, ?Revision $revision): bool
+    {
+        return $revision !== null
+            && DraftProvenance::savedBy($revision) === (string) $entry->get('updated_by')
+            && (int) $entry->get('updated_at') <= $revision->date()->getTimestamp();
+    }
+
+    /**
+     * Who pushed a revision whose account no longer exists; null when it exists, was never recorded, no push made the revision or someone else saved it since.
+     *
+     * @param  ?Revision  $revision  as the repository reads it: an entry's workingCopy() has already lost a deleted account's id
+     */
+    private static function leftBy(?Revision $revision): ?string
+    {
+        if ($revision === null || DraftProvenance::via($revision) !== DraftProvenance::CONTENT_PUSH) {
+            return null;
+        }
+
+        $provenance = DraftProvenance::of($revision);
+        $account = DraftProvenance::savedBy($revision);
+
+        if (isset($provenance[DraftProvenance::EDITED]) || $account === '' || User::find($account) !== null) {
+            return null;
+        }
+
+        return $provenance['by'] ?? '?';
     }
 
     /**
@@ -803,6 +854,7 @@ class DraftWriter
             'ignored_fields' => $normalised['ignored'],
             'images_needed' => $normalised['images_needed'],
             'block_changes' => $this->blockChanged,
+            ...($this->tookOver === null ? [] : ['took_over' => $this->tookOver]),
         ];
     }
 
@@ -822,6 +874,7 @@ class DraftWriter
             'ignored_fields' => $normalised['ignored'],
             'images_needed' => $normalised['images_needed'],
             'block_changes' => $this->blockChanged,
+            ...($this->tookOver === null ? [] : ['took_over' => $this->tookOver]),
         ];
     }
 

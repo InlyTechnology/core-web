@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inly\CoreWeb\Drafts\DraftAuthor;
 use Inly\CoreWeb\Drafts\DraftPerson;
+use Inly\CoreWeb\Drafts\DraftProvenance;
 use Inly\CoreWeb\Drafts\DraftRefused;
 use Inly\CoreWeb\Proposals\Targets\DataTarget;
 use Inly\CoreWeb\Support\Fingerprint;
@@ -34,19 +35,30 @@ class Proposals
     }
 
     /**
-     * The target's open proposal when it is the author's own, which a new one replaces.
+     * The target's open proposal when a new one replaces it: the author's
+     * own, or with `$takeOver` one a push from their address left whose
+     * account is gone. Anyone else's could hold changes the new value lacks.
      *
      * @throws DraftRefused when someone else holds an open proposal on it
      */
-    private function assertNotHeld(DraftAuthor $author, ProposalTarget $target): ?Proposal
+    private function assertNotHeld(DraftAuthor $author, ProposalTarget $target, bool $takeOver): ?Proposal
     {
         $open = $this->store->openFor($target->key());
 
-        if ($open !== null && $open->userId !== (string) $author->user->id()) {
-            throw DraftRefused::proposalHeld(User::find($open->userId), $open->createdAt);
+        if ($open === null || $open->userId === (string) $author->user->id()) {
+            return $open;
         }
 
-        return $open;
+        $holder = User::find($open->userId);
+        $by = $open->provenance['by'] ?? '';
+        $left = $holder === null && $open->userId !== '' && ($open->provenance['via'] ?? null) === DraftProvenance::CONTENT_PUSH
+            && $by !== '' && strcasecmp($by, (string) $author->user->email()) === 0;
+
+        if ($left && $takeOver) {
+            return $open;
+        }
+
+        throw DraftRefused::proposalHeld($holder, $open->createdAt, $left ? $by : null);
     }
 
     /**
@@ -55,7 +67,7 @@ class Proposals
      *
      * @throws DraftRefused|ValidationException
      */
-    public function propose(DraftAuthor $author, ProposalTarget $target, array $value, mixed $base, bool $dryRun = false): array
+    public function propose(DraftAuthor $author, ProposalTarget $target, array $value, mixed $base, bool $dryRun = false, bool $takeOver = false): array
     {
         if (! $target->mayEdit($author->user)) {
             throw DraftRefused::notPermitted($author->name);
@@ -75,12 +87,13 @@ class Proposals
             throw new DraftRefused('unchanged', __('core-web::drafts.unchanged'));
         }
 
-        $open = $this->assertNotHeld($author, $target);
+        $open = $this->assertNotHeld($author, $target, $takeOver);
+        $tookOver = $open !== null && $open->userId !== (string) $author->user->id() ? ['took_over' => $open->provenance['by']] : [];
 
         $changed = $this->changes($target, $target->current(), $value);
 
         if ($dryRun) {
-            return ['dry_run' => true, 'target' => $target->key(), 'changed' => $changed];
+            return ['dry_run' => true, 'target' => $target->key(), 'changed' => $changed, ...$tookOver];
         }
 
         $proposal = new Proposal((string) Str::uuid(), $target->key(), $value, $current, (string) $author->user->id(), $author->provenance, $author->message, CarbonImmutable::instance(Carbon::now()));
@@ -91,7 +104,7 @@ class Proposals
 
         $this->store->save($proposal);
 
-        return [...$this->describe($proposal), 'changed' => $changed];
+        return [...$this->describe($proposal), 'changed' => $changed, ...$tookOver];
     }
 
     /**

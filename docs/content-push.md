@@ -18,6 +18,7 @@ php artisan content:push --only=entries:pages,globals --site=default
 php artisan content:push --dry-run  # what the site would do; writes nothing
 php artisan content:push --partial  # push the files that pass, list the rest
 php artisan content:push --force    # skip the "changed on the site since the pull" check
+php artisan content:push --take-over  # take over what an earlier push left with no account (below)
 php artisan content:push --publish  # make it live, where the site allows it (below)
 php artisan content:push content/collections/pages/sv/om-oss.md 'globals/*'  # only these files
 php artisan content:push --staged   # only what is git add'ed (--committed: only what is committed)
@@ -61,7 +62,7 @@ gives `ok`, `remote`, `push` (each file's `path`, `type`, `state`,
 and an `error` when the selection is over the limit or cannot be read. `content:push --json` gives `ok` (the exit code's meaning),
 `remote`, `dry_run`, `files` (what was selected), `written`, `results`
 (the site's answer per file: `status`, and for a refused file `error` and
-`message`), `messages` (the text the command would have printed) and, when
+`message`; `took_over` where it takes over a draft), `messages` (the text the command would have printed) and, when
 the command itself failed, `error`.
 
 **What is sent.** Each entry, term, global, collection page tree and
@@ -121,8 +122,9 @@ drafts' own guard: a working copy someone else holds is still refused.
 A draft that is the pusher's own and already holds what the file says passes
 without `--force`, a working copy or an unpublished entry alike: it is what a
 push whose answer never arrived left.
-Files pulled before this check existed have no base; pull again, or push
-with `--force`, which says which files it cannot check. The whole push is
+Files pulled before this check existed have no base: keep a copy of the
+change, delete the file, pull and make the change again (a pull leaves a
+changed file alone), or push with `--force`, which says which files it cannot check. The whole push is
 checked first and written only when every file passes; with `--partial`
 the passing ones are written and the refused ones listed. Two files that
 are the same entry refuse each other (`duplicate`). A refusal the check
@@ -130,6 +132,22 @@ could not foresee, the site changing between the check and the write,
 still leaves the files before it written. Each refused file prints its
 reason, and the command exits non-zero. One request carries at most
 `content_sync.push_bytes` (10 MB) of content in all.
+
+**Taking over a draft with no account.** A draft whose holder's CP account
+was deleted is held by nobody, so no push may change it. `--take-over`
+makes one an earlier push left the pusher's own and lists each one it takes;
+a refusal it would get past (`held`) names who pushed the draft and says so.
+It takes only:
+
+- an entry's draft that a push wrote, that nobody else saved since, and that
+  this checkout has as it is now: it was pushed from here, the file says
+  the same or, for an unpublished entry, this checkout pulled it as it is;
+- a proposal pushed by a CP user with the pusher's own email address.
+
+A draft whose holder still has an account is refused as before, and so is
+one someone else made or changed since, whether or not their account
+exists: publish it in the CP (a proposal can be discarded there too).
+`--take-over` cannot be combined with `--force` (the site refuses it).
 
 **The lock.** A push does not change what the lock says was pulled: the
 draft is not live, so the next pull still sees the site's version. The

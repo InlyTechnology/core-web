@@ -38,14 +38,25 @@ account, everyone signs into the site's one account as it is, changing
 nothing on it; a site with no account gets one made as on Pro, and a site
 holding more than one is refused.
 
+An account staff sign-in makes gets an id worked out from the person's
+subject, the same each time, so a person whose account was deleted and made
+again still holds the drafts and proposals they left. A `users` table whose
+ids are not uuids numbers its accounts as it does, and there they do not. Nor
+do they hold a draft Statamic saved anew while the account was gone, as it
+does without a user when an asset in it is renamed.
+
 **How long.** A session staff sign-in started ends `session_hours` (8) after
 the sign-in, however active it stays, also while it impersonates another
-user. An account it made is deleted once nobody has signed into it for
+user. A session impersonating a user is signed out when the impersonator's
+account no longer exists. An account it made is deleted once nobody has signed into it for
 `idle_hours` (24), by `core-web:prune-staff-accounts` (every six hours,
 `prune_schedule`, since on Laravel Cloud each run wakes the app), so a
 person who loses the grant loses the account within about 30 hours. Signing in another way
 (a password set through Statamic's reset, on a site without CMS sign-in)
-does not count as a staff sign-in, so it does not keep the account. With
+does not count as a staff sign-in, so it does not keep the account. A
+machine they signed in with `content:login` stops within the same time, and
+the login page leads staff to this sign-in
+([Content pull](content-pull.md), **Inly staff**). With
 CMS sign-in on, the accounts staff sign-in made resolve beside Core's own.
 
 Where users live in the database (on Laravel Cloud), the `users` table needs
