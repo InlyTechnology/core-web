@@ -5,6 +5,7 @@ namespace Inly\CoreWeb\Tests\Feature\Checks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Inly\CoreWeb\Checks\Check;
 use Inly\CoreWeb\Checks\ContentChecks;
 use Inly\CoreWeb\Drafts\DraftAuthor;
 use Inly\CoreWeb\Drafts\DraftProvenance;
@@ -238,5 +239,66 @@ class ContentChecksTest extends TestCase
 
         $this->assertStringContainsString('Links to the site', $html);
         $this->assertStringContainsString('Kontakt', $html);
+        // The checks with nothing to report share one line under the one with findings.
+        $this->assertMatchesRegularExpression('/<summary.*?\d+ other checks? (is|are) clear/s', $html);
+        $this->assertSame(1, substr_count($html, 'All clear'));
+    }
+
+    public function test_the_widget_shows_a_clear_site_in_one_line(): void
+    {
+        $this->artisan('content:check');
+        $checks = app(ContentChecks::class);
+        $clear = array_filter(config('core-web.checks.checks'), fn (string $class) => $checks->latest(app($class)->key())['findings'] === [] && ! isset($checks->latest(app($class)->key())['error']));
+        $this->assertNotEmpty($clear);
+        config(['core-web.checks.checks' => array_values($clear)]);
+
+        $widget = new ContentChecksWidget;
+        $widget->setConfig([]);
+        $html = (string) $widget->html()->render();
+
+        $this->assertMatchesRegularExpression('/<summary.*?All checks are clear/s', $html);
+        $this->assertSame(1, substr_count($html, 'All clear'));
+    }
+
+    public function test_the_widget_shows_a_failed_run_on_its_own_line_even_without_a_message(): void
+    {
+        config(['core-web.checks.checks' => [SilentlyFailingCheck::class]]);
+        $this->artisan('content:check');
+
+        $widget = new ContentChecksWidget;
+        $widget->setConfig([]);
+        $html = (string) $widget->html()->render();
+
+        $this->assertStringContainsString('Failed', $html);
+        $this->assertStringNotContainsString('<summary', $html);
+    }
+
+    public function test_the_widget_shows_a_check_that_has_not_run_on_its_own_line(): void
+    {
+        $widget = new ContentChecksWidget;
+        $widget->setConfig([]);
+        $html = (string) $widget->html()->render();
+
+        $this->assertStringContainsString('Not run yet', $html);
+        $this->assertStringNotContainsString('<summary', $html);
+    }
+}
+
+/** A check whose run fails with an empty message. */
+class SilentlyFailingCheck extends Check
+{
+    public function key(): string
+    {
+        return 'silently-failing';
+    }
+
+    public function description(): string
+    {
+        return 'Fails without a message.';
+    }
+
+    public function detect(): iterable
+    {
+        throw new \RuntimeException;
     }
 }

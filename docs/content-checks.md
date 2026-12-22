@@ -10,6 +10,10 @@ Cloud they are kept in the private bucket unless the site names a disk. A
 site's `checks` block names only the keys it changes; the rest keep the
 package's values.
 
+The widget lists each check with findings, a failed run or no run yet, with
+the first few findings to open. The checks with nothing to report share one
+line, which opens to name them.
+
 | Check | Finds | Fix |
 |---|---|---|
 | `own-url-links` | Links to the site's own pages typed as URLs, in entries and navigation trees: they break when a slug changes | A Bard link (keeping its query and anchor) or a `link` field becomes an entry reference, in a draft; a menu item picks the entry, in a proposal, where the navigation may hold it ([Proposals](drafts.md#proposals)). Other fields are named for an editor |
