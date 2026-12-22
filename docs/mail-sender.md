@@ -30,35 +30,56 @@ defaults to `APP_NAME`.
 
 Testing a live site's forms must not reach the client. A Statamic form
 submission whose address field (the form's first field with
-`input_type: email`) is one of `core-web.mail.test_senders` is mailed to that
-address alone: none of the
-form's recipients, `cc` or `bcc` get it. Every other submission goes where the
-form says. The submission is still stored, so delete a test one under Forms
-in the CP.
+`input_type: email`) is a test sender is mailed to that address alone: none of
+the form's recipients, `cc` or `bcc` get it. Every other submission goes where
+the form says. The submission is still stored, so delete a test one under
+Forms in the CP. Nobody is a test sender by default.
 
-The default is `['@inly.se']`. To turn it off, add `'test_senders' => []`
-beside `from` in the site's own `mail` block (that block replaces the
-package's, so keep its `from` there):
+### Form debugging in the CP
+
+With `features.form_debugging` on, **Utilities > Form debugging** lists the
+test senders: add your own address (`name@inly.se`) before testing, and leave
+it there or remove it after. The list is the install's, so on a multisite one
+entry covers every site. It is kept in the `core_web_form_debug_addresses`
+table of each environment's own database, so add the address on the
+environment you test (staging's list is not production's). The site's own
+`php artisan migrate` creates the table (the deploy's included); until then
+the page says so and every submission goes to the form's recipients.
+
+Only users allowed the utility (super users, or a role given **Form
+debugging** under Utilities in its permissions) see the page. Listing an
+address only ever mails that address its own submissions, so the list cannot
+send anyone else's mail to whoever edits it: the cost of a wrong entry is that
+the client misses that address's submissions.
+
+### Test senders in code
+
+`core-web.mail.test_senders` adds senders the CP cannot remove, such as a
+whole domain. Add it beside `from` in the site's own `mail` block (that block
+replaces the package's, so keep its `from` there):
 
 ```php
 'mail' => [
     'from' => ['local_part' => 'acme'],
-    'test_senders' => [],
+    'test_senders' => ['@inly.se'],
 ],
 ```
 
 `@domain` matches every address on exactly that domain (not a subdomain, nor
 one that only ends the same, such as `@notinly.se`), and an entry without `@`
-in front matches one address. Case does not matter. Only a plain address
-counts: one with quotes, commas, spaces or non-ASCII characters goes to the
-form's recipients, since the email's `to` would otherwise reach whoever the
-visitor names. The tester gets one copy per email the form sends. A site's
-`mail` block that leaves the key out keeps the default.
+in front matches one address. Case does not matter, here and in the CP list.
 
-Whoever types such an address counts as a tester: any visitor can have a form
-mail its content to an `@inly.se` mailbox, which then bounces from the
+A whole domain trusts whoever types such an address: any visitor can then have
+a form mail its content to an address on that domain, which bounces from the
 transactional domain if it does not exist, and the client gets no copy of
-that submission.
+that submission. The CP list's exact addresses avoid that.
+
+### What counts, and what it covers
+
+Only a plain address counts: one with quotes, commas, spaces or non-ASCII
+characters goes to the form's recipients, since the email's `to` would
+otherwise reach whoever the visitor names. The tester gets one copy per email
+the form sends.
 
 core-web does this by putting `Inly\CoreWeb\Mail\TestSenderEmail` in
 `statamic.forms.send_email_job`, Statamic's own job with the recipients
