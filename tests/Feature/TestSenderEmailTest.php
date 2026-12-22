@@ -51,6 +51,33 @@ class TestSenderEmailTest extends TestCase
         ])->values()->all();
     }
 
+    /** @return list<list<string>> the `to` of every email a real form POST sent */
+    private function submitForm(string $address): array
+    {
+        config(['queue.default' => 'sync']);
+        Form::find('contact')->email([
+            ['to' => 'info@client.example', 'cc' => 'boss@client.example', 'subject' => 'New message'],
+            ['to' => '{{ e_post }}', 'subject' => 'Thanks for your message'],
+        ])->save();
+        app('mailer')->getSymfonyTransport()->flush();
+
+        $this->post(route('statamic.forms.submit', 'contact'), ['name' => 'Anna', 'e_post' => $address])->assertRedirect();
+
+        return app('mailer')->getSymfonyTransport()->messages()
+            ->map(fn ($sent) => array_map(fn ($a) => $a->getAddress(), [...$sent->getOriginalMessage()->getTo(), ...$sent->getOriginalMessage()->getCc()]))
+            ->values()->all();
+    }
+
+    public function test_a_tester_s_form_post_mails_only_the_tester(): void
+    {
+        $this->assertSame([['anna@inly.se'], ['anna@inly.se']], $this->submitForm('anna@inly.se'));
+    }
+
+    public function test_a_visitor_s_form_post_mails_the_company_and_the_visitor(): void
+    {
+        $this->assertSame([['info@client.example', 'boss@client.example'], ['kund@example.com']], $this->submitForm('kund@example.com'));
+    }
+
     public function test_core_web_sends_statamic_s_form_emails(): void
     {
         $this->assertSame(TestSenderEmail::class, config('statamic.forms.send_email_job'));
