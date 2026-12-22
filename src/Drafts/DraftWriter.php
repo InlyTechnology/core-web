@@ -550,7 +550,8 @@ class DraftWriter
     /**
      * Refuses a draft someone other than the author holds: their working
      * copy, or an unpublished entry they saved last. One a push left whose
-     * account is gone may be taken over, when the write asks to.
+     * account is gone may be taken over, when the write asks to. An
+     * unpublished entry nobody ever saved is nobody's draft.
      *
      * @throws DraftRefused
      */
@@ -562,7 +563,7 @@ class DraftWriter
             return;
         }
 
-        if ($holder['status'] === self::STATUS_PUBLISHED) {
+        if ($holder['status'] === self::STATUS_PUBLISHED || $holder['unsaved']) {
             return;
         }
 
@@ -578,14 +579,16 @@ class DraftWriter
     /**
      * Whose draft the entry is: the working copy's user, an unpublished
      * entry's last editor, or nobody's for a published one without a copy.
-     * `left_by` names who pushed it when that account is gone.
+     * `left_by` names who pushed it when that account is gone. `unsaved`: an
+     * unpublished entry no one saved, as `content:import` leaves one (no
+     * `updated_by`, no revision), which no person's work is in.
      *
-     * @return array{status: string, user: ?UserContract, since: ?CarbonInterface, message: ?string, via: ?string, left_by: ?string}
+     * @return array{status: string, user: ?UserContract, since: ?CarbonInterface, message: ?string, via: ?string, left_by: ?string, unsaved: bool}
      */
     private function holder(EntryContract $entry): array
     {
         if ($entry->revisionsEnabled() && $copy = $entry->workingCopy()) {
-            return ['status' => self::STATUS_WORKING_COPY, 'user' => $copy->user() ?: null, 'since' => $copy->date(), 'message' => $copy->message() ?: null, 'via' => DraftProvenance::via($copy), 'left_by' => self::leftBy(RevisionFacade::findWorkingCopyByKey($copy->key()))];
+            return ['status' => self::STATUS_WORKING_COPY, 'user' => $copy->user() ?: null, 'since' => $copy->date(), 'message' => $copy->message() ?: null, 'via' => DraftProvenance::via($copy), 'left_by' => self::leftBy(RevisionFacade::findWorkingCopyByKey($copy->key())), 'unsaved' => false];
         }
 
         if (! $entry->published()) {
@@ -602,10 +605,12 @@ class DraftWriter
                 'message' => $draftRevision?->message() ?: null,
                 'via' => DraftProvenance::via($draftRevision),
                 'left_by' => $user === null && self::isLastSave($entry, $revision) ? self::leftBy($revision) : null,
+                // Without track_last_update a CP save records no editor either, so no entry would read as anybody's.
+                'unsaved' => $revision === null && blank($entry->get('updated_by')) && (bool) config('statamic.system.track_last_update', true),
             ];
         }
 
-        return ['status' => self::STATUS_PUBLISHED, 'user' => null, 'since' => null, 'message' => null, 'via' => null, 'left_by' => null];
+        return ['status' => self::STATUS_PUBLISHED, 'user' => null, 'since' => null, 'message' => null, 'via' => null, 'left_by' => null, 'unsaved' => false];
     }
 
     /** Whether the revision is the entry's last save: a CP save of an unpublished entry writes none. */

@@ -12,11 +12,15 @@ rather than change a live entry.
   the change, with the author's provenance on the revision (`via` plus the
   source's own details) and its message. An editor's later CP save keeps the
   provenance.
-- A draft never touches a working copy someone else holds (one whose holder's
-  account is gone can be taken over by
-  [`content:push --take-over`](content-push.md)), and the author's
-  own must restate what it already changed. An update names the hash of the
-  entry it was written against (`base_hash`), so it never undoes a later edit.
+- A draft never touches a working copy someone else holds, nor an
+  unpublished entry someone saved last (one a push left whose account is
+  gone can be taken over by [`content:push --take-over`](content-push.md)).
+  An unpublished entry nobody saved (no `updated_by` and no revision, as
+  `content:import` leaves one) holds no one's work and is written in place,
+  unless `statamic.system.track_last_update` is off.
+  The author's own working copy must restate what it already changed. An
+  update names the hash of the entry it was written against (`base_hash`),
+  so it never undoes a later edit.
 - Values are validated against the blueprint, values their field conditions
   hide are left out (`FieldConditions`, a port of the CP's), and `dry_run`
   checks without saving.

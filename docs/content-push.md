@@ -134,7 +134,7 @@ reason, and the command exits non-zero. One request carries at most
 `content_sync.push_bytes` (10 MB) of content in all.
 
 **Taking over a draft with no account.** A draft whose holder's CP account
-was deleted is held by nobody, so no push may change it. `--take-over`
+was deleted is still held by that account, so no push may change it. `--take-over`
 makes one an earlier push left the pusher's own and lists each one it takes;
 a refusal it would get past (`held`) names who pushed the draft and says so.
 It takes only:
@@ -148,6 +148,22 @@ A draft whose holder still has an account is refused as before, and so is
 one someone else made or changed since, whether or not their account
 exists: publish it in the CP (a proposal can be discarded there too).
 `--take-over` cannot be combined with `--force` (the site refuses it).
+
+**An unpublished entry nobody saved** holds no one's work, so a push writes
+it in place, as it does the pusher's own unpublished entry. The base check
+still applies, as do permissions and the blueprint, and with `--publish` it
+goes live once the file no longer says `published: false` (Publishing,
+below). Nobody saved an entry that has no last editor (`updated_by`) and no
+revision, for example one `content:import` loaded from a `content/` file
+without `updated_by` on a site's first deploy, a file written by hand or a
+script, or the copy Statamic makes on each other site of a new entry in a
+collection that propagates. The first write makes it the writer's, so the
+next one by someone else is refused as `held`. One saved by a person, whose
+account is gone or not, stays theirs, and so does an imported file that
+names an `updated_by`. On a site that turns
+`statamic.system.track_last_update` off, every unpublished entry stays held,
+since a CP save there records nobody. The version before the first write
+keeps no revision, so it can be brought back only from `content/` in git.
 
 **The lock.** A push does not change what the lock says was pulled: the
 draft is not live, so the next pull still sees the site's version. The
