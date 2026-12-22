@@ -346,7 +346,7 @@ class ContentPush
     }
 
     /**
-     * Whether the entry's draft is the author's, or one they could take over, and writing these fields would change nothing in it.
+     * Whether the entry's draft is the author's, nobody's or one they could take over, and writing these fields would change nothing in it.
      *
      * @param  array<string, mixed>  $write
      */

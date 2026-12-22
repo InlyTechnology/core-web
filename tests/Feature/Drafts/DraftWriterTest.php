@@ -136,6 +136,20 @@ class DraftWriterTest extends TestCase
         $this->assertSame(['title'], $read['changed_fields']);
     }
 
+    public function test_an_unpublished_entry_nobody_saved_is_written_in_place_and_becomes_the_writers(): void
+    {
+        // As content:import leaves one: no last editor, no revision.
+        $hidden = $this->article(published: false);
+
+        $result = $this->writer()->write($this->author(), ['collection' => 'articles', 'entry_id' => $hidden->id(), 'fields' => ['title' => 'Drafted'], 'base_hash' => $this->base($hidden)]);
+
+        $this->assertSame(DraftWriter::STATUS_DRAFT_ENTRY, $result['status']);
+        $this->assertSame('Drafted', Entry::find($hidden->id())->get('title'));
+        $this->assertFalse(Entry::find($hidden->id())->published());
+        $this->assertSame('ann@example.com', Entry::find($hidden->id())->lastModifiedBy()?->email());
+        $this->assertNotNull(Entry::find($hidden->id())->latestRevision());
+    }
+
     public function test_a_working_copy_someone_else_holds_is_never_overwritten(): void
     {
         $live = $this->article();

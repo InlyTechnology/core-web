@@ -6,6 +6,22 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **An unpublished entry nobody saved is no longer held**: an entry with no
+  `updated_by` and no revision, such as one `content:import` loaded from
+  `content/` or the copy Statamic makes on each other site of a new entry in
+  a propagating collection, was refused as `held` by "someone without a CP
+  account", with nobody able to take it over. A push, a Core AI draft or a
+  check's fix now writes it in place, over the version it was made from (a
+  `content:push --force` skips that check, as it does for any entry), and
+  `content:push --publish` publishes it once the file no longer says
+  `published: false`. The first write makes it the writer's. The version
+  before it keeps no revision, so it can be brought back only from git. An
+  imported file that names an `updated_by` stays that person's, and nothing
+  changes on a site with `statamic.system.track_last_update` off. See
+  `docs/content-push.md`, An unpublished entry nobody saved.
+
 ## v0.58.0
 
 - **Staff keep their drafts**: an account staff sign-in makes gets the same

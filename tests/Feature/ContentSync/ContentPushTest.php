@@ -555,6 +555,69 @@ class ContentPushTest extends TestCase
         $this->push()->expectsOutputToContain('[no_base]')->assertFailed();
     }
 
+    public function test_an_unpublished_entry_nobody_saved_is_pushed_and_published(): void
+    {
+        config(['core-web.content_sync.push_publish' => true]);
+        // As content:import leaves one: no last editor, no revision.
+        Entry::make()->id('hidden')->collection('pages')->locale('default')->slug('hidden')->published(false)->data(['title' => 'Hidden'])->save();
+        $this->pull()->assertSuccessful();
+        $this->edit('collections/pages/hidden.md', "published: false\n", '');
+        $this->edit('collections/pages/hidden.md', 'title: Hidden', 'title: Shown');
+
+        $this->push(['--publish' => true])->expectsOutputToContain('1 published or applied')->assertSuccessful();
+
+        $this->assertTrue(Entry::find('hidden')->published());
+        $this->assertSame('Shown', Entry::find('hidden')->get('title'));
+    }
+
+    public function test_an_unpublished_entry_nobody_saved_stays_held_where_saves_record_no_editor(): void
+    {
+        config(['statamic.system.track_last_update' => false]);
+        Entry::make()->id('hidden')->collection('pages')->locale('default')->slug('hidden')->published(false)->data(['title' => 'Hidden'])->save();
+        $this->pull()->assertSuccessful();
+        $this->edit('collections/pages/hidden.md', 'title: Hidden', 'title: Mine');
+
+        $this->push()->expectsOutputToContain('[held]')->assertFailed();
+        $this->assertSame('Hidden', Entry::find('hidden')->get('title'));
+    }
+
+    public function test_an_unpublished_entry_nobody_saved_still_needs_the_version_the_checkout_pulled(): void
+    {
+        Entry::make()->id('hidden')->collection('pages')->locale('default')->slug('hidden')->published(false)->data(['title' => 'Hidden'])->save();
+        $this->pull()->assertSuccessful();
+        Entry::find('hidden')->set('title', 'Changed on the site')->save();
+        $this->edit('collections/pages/hidden.md', 'title: Hidden', 'title: Mine');
+
+        $this->push()->expectsOutputToContain('[base_changed]')->assertFailed();
+        $this->assertSame('Changed on the site', Entry::find('hidden')->get('title'));
+    }
+
+    public function test_an_unpublished_entry_with_a_revision_but_no_last_editor_is_still_held(): void
+    {
+        $other = $this->cmsUser('other@example.com', super: true);
+        Entry::make()->id('hidden')->collection('pages')->locale('default')->slug('hidden')->published(false)->data(['title' => 'Hidden'])->save();
+        Entry::find('hidden')->makeRevision()->user($other)->message('Drafted')->save();
+        $other->delete();
+        $this->pull()->assertSuccessful();
+        $this->edit('collections/pages/hidden.md', 'title: Hidden', 'title: Mine');
+
+        $this->push()->expectsOutputToContain('[held]')->assertFailed();
+        $this->assertSame('Hidden', Entry::find('hidden')->get('title'));
+    }
+
+    public function test_an_unpublished_entry_whose_last_editor_is_gone_is_still_held(): void
+    {
+        $gone = $this->cmsUser('gone@example.com', super: true);
+        Entry::make()->id('hidden')->collection('pages')->locale('default')->slug('hidden')->published(false)
+            ->data(['title' => 'Hidden', 'updated_by' => $gone->id()])->save();
+        $gone->delete();
+        $this->pull()->assertSuccessful();
+        $this->edit('collections/pages/hidden.md', 'title: Hidden', 'title: Mine');
+
+        $this->push(['--take-over' => true])->expectsOutputToContain('[held]')->assertFailed();
+        $this->assertSame('Hidden', Entry::find('hidden')->get('title'));
+    }
+
     public function test_an_invalid_file_over_the_pusher_s_own_working_copy_is_refused_as_a_working_copy(): void
     {
         $this->pull()->assertSuccessful();
