@@ -12,7 +12,11 @@ use Inly\CoreWeb\StaffSignIn\StaffAccounts;
 use Inly\CoreWeb\StaffSignIn\StaffSignInController;
 use Inly\CoreWeb\Tests\CmsSignInTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Statamic\Auth\File\Passkey as FilePasskey;
 use Statamic\Facades\User;
+use Symfony\Component\Uid\Uuid as SymfonyUuid;
+use Webauthn\CredentialRecord;
+use Webauthn\TrustPath\EmptyTrustPath;
 
 /** Inly's people signing into the CP through core-auth, which is faked here with a key of the test's own. */
 class StaffSignInTest extends CmsSignInTestCase
@@ -415,6 +419,126 @@ class StaffSignInTest extends CmsSignInTestCase
         $this->artisan('core-web:prune-staff-accounts')->assertSuccessful();
         $this->assertNull(User::findByEmail('anna@inly.se'));
         $this->assertNotNull(User::find($client->id()));
+    }
+
+    public function test_the_short_address_under_the_cp_starts_the_sign_in(): void
+    {
+        $this->get($this->cp('inly'))->assertRedirect(route('core-web.staff-sign-in'));
+    }
+
+    public function test_a_browser_that_signed_in_is_remembered_for_the_login_page(): void
+    {
+        $cookie = collect($this->signIn()->headers->getCookies())
+            ->first(fn ($cookie): bool => $cookie->getName() === StaffSignInController::KNOWN_BROWSER_COOKIE);
+
+        $this->assertNotNull($cookie);
+        $this->assertFalse($cookie->isHttpOnly());
+        $this->assertSame('1', $cookie->getValue());
+        $this->assertGreaterThan(now()->addDays(300)->getTimestamp(), $cookie->getExpiresTime());
+    }
+
+    public function test_the_login_page_carries_the_staff_script(): void
+    {
+        $this->get($this->cp('auth/login'))->assertOk()
+            ->assertSee('window.CoreWebStaffSignIn = {"url":"/!/core-web/staff-sign-in","login":"/cp/auth/login","forgot":"/cp/auth/password/reset","cookie":"core_web_staff_browser","domains":["inly.se"]', false)
+            ->assertSee('Continue with Core Cloud', false);
+    }
+
+    public function test_a_passkey_whose_account_the_sweep_deleted_says_why(): void
+    {
+        $handle = $this->sweptStaffAccount();
+
+        $this->assertPasskeyAnswer($this->passkeySignIn($handle), 'passkey_gone_with_account');
+        $this->assertPasskeyAnswer($this->passkeySignIn($handle, '/!/auth/passkeys/auth'), 'passkey_gone_with_account');
+    }
+
+    public function test_where_passkeys_outlive_accounts_it_says_signing_in_again_brings_it_back(): void
+    {
+        $handle = $this->sweptStaffAccount();
+        config(['statamic.users.repositories.'.config('statamic.users.repository').'.driver' => 'eloquent']);
+
+        $this->assertPasskeyAnswer($this->passkeySignIn($handle), 'passkey_account_gone');
+    }
+
+    public function test_a_passkey_no_longer_on_its_account_says_why(): void
+    {
+        $this->signIn();
+        $handle = self::b64((string) User::findByEmail('anna@inly.se')->id());
+        Auth::guard('web')->logout();
+
+        $this->assertPasskeyAnswer($this->passkeySignIn($handle, rawId: self::b64('a removed credential')), 'passkey_not_on_account');
+    }
+
+    public function test_a_passkey_of_an_account_staff_sign_in_did_not_make_is_gone_for_good(): void
+    {
+        $this->assertPasskeyAnswer($this->passkeySignIn(self::b64('0b6e8d5c-9f1a-4c2e-8f3b-1d2a3b4c5d6e')), 'passkey_account_deleted');
+    }
+
+    public function test_a_passkey_on_its_account_goes_on_to_statamic(): void
+    {
+        $this->signIn();
+        $user = User::findByEmail('anna@inly.se');
+        $user->passkeys()->push((new FilePasskey)->setName('Laptop')->setUser($user)->setCredential(CredentialRecord::create(
+            publicKeyCredentialId: 'the-credential',
+            type: 'public-key',
+            transports: [],
+            attestationType: 'none',
+            trustPath: new EmptyTrustPath,
+            aaguid: SymfonyUuid::fromString('00000000-0000-0000-0000-000000000000'),
+            credentialPublicKey: 'a-public-key',
+            userHandle: (string) $user->id(),
+            counter: 0,
+        )));
+        $user->save();
+        Auth::guard('web')->logout();
+
+        $this->passkeySignIn(self::b64((string) $user->id()), rawId: self::b64('the-credential'))
+            ->assertJsonMissing(['message' => __('core-web::staff.passkey_not_on_account')]);
+    }
+
+    #[DataProvider('handlesLeftToStatamic')]
+    public function test_any_other_passkey_sign_in_goes_on_to_statamic(string $handle): void
+    {
+        $this->signIn();
+        $handle = $handle === 'account' ? self::b64((string) User::findByEmail('anna@inly.se')->id()) : $handle;
+        Auth::guard('web')->logout();
+
+        $response = $this->passkeySignIn($handle);
+
+        foreach (['passkey_account_gone', 'passkey_gone_with_account', 'passkey_account_deleted', 'passkey_not_on_account'] as $key) {
+            $response->assertJsonMissing(['message' => __("core-web::staff.{$key}")]);
+        }
+    }
+
+    public static function handlesLeftToStatamic(): array
+    {
+        return [
+            'an account that exists' => ['account'],
+            'no uuid' => [self::b64('42')],
+            'not base64' => ['%%%'],
+        ];
+    }
+
+    private function sweptStaffAccount(): string
+    {
+        $this->signIn();
+        $handle = self::b64((string) User::findByEmail('anna@inly.se')->id());
+        Auth::guard('web')->logout();
+
+        $this->travel(25)->hours();
+        $this->artisan('core-web:prune-staff-accounts')->assertSuccessful();
+
+        return $handle;
+    }
+
+    protected function assertPasskeyAnswer(TestResponse $response, string $key): void
+    {
+        $response->assertStatus(422)->assertJson(['message' => __("core-web::staff.{$key}")]);
+    }
+
+    private function passkeySignIn(string $handle, ?string $path = null, ?string $rawId = null): TestResponse
+    {
+        return $this->postJson($path ?? $this->cp('auth/passkeys'), array_filter(['rawId' => $rawId, 'response' => ['userHandle' => $handle]]));
     }
 
     public function test_an_unknown_key_reads_the_keys_again_only_once_a_minute(): void

@@ -21,10 +21,21 @@ class StaffSignInController
 {
     public const SESSION_REQUEST = 'core-web.staff_sign_in.request';
 
+    /** Set on a browser that signed in as staff, so the login page shows it the button. It names no one and grants nothing. */
+    public const KNOWN_BROWSER_COOKIE = 'core_web_staff_browser';
+
+    private const KNOWN_BROWSER_DAYS = 365;
+
     /** Which account staff sign-in signed in, and when, for EndStaffSessions. */
     public const SESSION_SIGNED_IN = 'core-web.staff_sign_in.signed_in';
 
     private const REQUEST_MINUTES = 30;
+
+    /** The start route's path, fixed because core-auth registers the callback beside it; usable before routes are named. */
+    public static function startPath(): string
+    {
+        return trim((string) config('statamic.routes.action', '!'), '/').'/core-web/staff-sign-in';
+    }
 
     public function start(Request $request, CoreAuth $auth): Response
     {
@@ -123,7 +134,10 @@ class StaffSignInController
             'ip' => $request->ip(),
         ]);
 
-        return self::noStore(redirect($pending['next'] ?? cp_route('index')));
+        // Read by the login page's script, so not httpOnly.
+        $known = cookie(self::KNOWN_BROWSER_COOKIE, '1', self::KNOWN_BROWSER_DAYS * 24 * 60, httpOnly: false);
+
+        return self::noStore(redirect($pending['next'] ?? cp_route('index'))->withCookie($known));
     }
 
     /**

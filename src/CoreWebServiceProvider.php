@@ -102,7 +102,10 @@ use Inly\CoreWeb\Snapshots\SnapshotStore;
 use Inly\CoreWeb\Snapshots\UncacheableWhileDegraded;
 use Inly\CoreWeb\Snapshots\WarmSnapshotsCommand;
 use Inly\CoreWeb\StaffSignIn\EndStaffSessions;
+use Inly\CoreWeb\StaffSignIn\PasskeyForSweptAccount;
 use Inly\CoreWeb\StaffSignIn\PruneStaffAccountsCommand;
+use Inly\CoreWeb\StaffSignIn\StaffShortcut;
+use Inly\CoreWeb\StaffSignIn\StaffSignInController;
 use Inly\CoreWeb\StaticCaching\DefaultStrategy;
 use Inly\CoreWeb\StaticCaching\GuardedApplicationCacher;
 use Inly\CoreWeb\StaticCaching\SiteScopedInvalidator;
@@ -812,14 +815,43 @@ class CoreWebServiceProvider extends ServiceProvider
         // Statamic defines the CP group when it boots; first in it, so a session it ends meets the CP's own sign-in check. In `web` too, for the front end's routes on the same guard.
         Statamic::booted(fn () => $this->app->make(Router::class)
             ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
-            ->pushMiddlewareToGroup('web', EndStaffSessions::class));
+            ->pushMiddlewareToGroup('web', EndStaffSessions::class)
+            ->pushMiddlewareToGroup('web', PasskeyForSweptAccount::class)
+            ->pushMiddlewareToGroup('statamic.cp', PasskeyForSweptAccount::class)
+            ->pushMiddlewareToGroup('statamic.cp', StaffShortcut::class));
         Event::listen(ImpersonationEnded::class, [EndStaffSessions::class, 'stopped']);
+        Statamic::inlineScript(self::staffLoginScript());
+        // A plain flag the login page's script looks for; encrypting it only makes every request heavier.
+        EncryptCookies::except(StaffSignInController::KNOWN_BROWSER_COOKIE);
 
         if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core-web:prune-staff-accounts')
                 ->cron($cron)
                 ->withoutOverlapping());
         }
+    }
+
+    /**
+     * The login page's script with what it needs. Statamic prints inline
+     * scripts on every CP page, the login page included; the script acts on
+     * the login page alone. Paths, not URLs: the CP answers on every
+     * hostname of the site.
+     */
+    private static function staffLoginScript(): string
+    {
+        $cp = '/'.trim((string) config('statamic.cp.route', 'cp'), '/');
+        $config = [
+            'url' => '/'.StaffSignInController::startPath(),
+            'login' => $cp.'/auth/login',
+            'forgot' => $cp.'/auth/password/reset',
+            'cookie' => StaffSignInController::KNOWN_BROWSER_COOKIE,
+            'domains' => array_values(array_map(fn (string $domain): string => ltrim($domain, '@'), array_filter((array) config('core-web.staff_sign_in.email_domains', []), 'is_string'))),
+            'signIn' => __('core-web::staff.sign_in_with_core_cloud'),
+            'continue' => __('core-web::staff.continue_with_core_cloud'),
+        ];
+
+        return 'window.CoreWebStaffSignIn = '.json_encode($config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR).";\n"
+            .file_get_contents(__DIR__.'/../resources/js/staff-sign-in-login.js');
     }
 
     /**
