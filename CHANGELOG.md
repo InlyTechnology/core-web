@@ -6,7 +6,7 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
-## Unreleased
+## v0.59.0
 
 - **An unpublished entry nobody saved is no longer held**: an entry with no
   `updated_by` and no revision, such as one `content:import` loaded from
