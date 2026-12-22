@@ -31,6 +31,12 @@ class StaffSignInController
 
     private const REQUEST_MINUTES = 30;
 
+    /** The start route's path, fixed because core-auth registers the callback beside it; usable before routes are named. */
+    public static function startPath(): string
+    {
+        return trim((string) config('statamic.routes.action', '!'), '/').'/core-web/staff-sign-in';
+    }
+
     public function start(Request $request, CoreAuth $auth): Response
     {
         if (! $auth->configured()) {

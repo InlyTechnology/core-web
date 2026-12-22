@@ -820,9 +820,8 @@ return [
     | wait for core-auth.
     |
     | email_domains: an address at one of these, typed on the CP's login
-    | page, turns the form into "Continue with Core Cloud". `<cp>/inly`
-    | starts the sign-in, and a browser that signed in this way before sees
-    | the button on the login page.
+    | page, turns the form into "Continue with Core Cloud"
+    | (docs/staff-sign-in.md, Getting there).
     |
     */
 

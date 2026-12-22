@@ -821,6 +821,8 @@ class CoreWebServiceProvider extends ServiceProvider
             ->pushMiddlewareToGroup('statamic.cp', StaffShortcut::class));
         Event::listen(ImpersonationEnded::class, [EndStaffSessions::class, 'stopped']);
         Statamic::inlineScript(self::staffLoginScript());
+        // A plain flag the login page's script looks for; encrypting it only makes every request heavier.
+        EncryptCookies::except(StaffSignInController::KNOWN_BROWSER_COOKIE);
 
         if (is_string($cron = config('core-web.staff_sign_in.prune_schedule')) && $cron !== '') {
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('core-web:prune-staff-accounts')
@@ -837,12 +839,13 @@ class CoreWebServiceProvider extends ServiceProvider
      */
     private static function staffLoginScript(): string
     {
-        $action = trim((string) config('statamic.routes.action', '!'), '/');
+        $cp = '/'.trim((string) config('statamic.cp.route', 'cp'), '/');
         $config = [
-            'url' => '/'.$action.'/core-web/staff-sign-in',
-            'login' => '/'.trim((string) config('statamic.cp.route', 'cp'), '/').'/auth/login',
+            'url' => '/'.StaffSignInController::startPath(),
+            'login' => $cp.'/auth/login',
+            'forgot' => $cp.'/auth/password/reset',
             'cookie' => StaffSignInController::KNOWN_BROWSER_COOKIE,
-            'domains' => array_values(array_filter((array) config('core-web.staff_sign_in.email_domains', []), 'is_string')),
+            'domains' => array_values(array_map(fn (string $domain): string => ltrim($domain, '@'), array_filter((array) config('core-web.staff_sign_in.email_domains', []), 'is_string'))),
             'signIn' => __('core-web::staff.sign_in_with_core_cloud'),
             'continue' => __('core-web::staff.continue_with_core_cloud'),
         ];

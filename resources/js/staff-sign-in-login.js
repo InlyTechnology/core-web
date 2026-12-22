@@ -62,10 +62,24 @@
                     row.style.display = staff ? 'none' : '';
                 }
             }
+
+            // Outside the form, placed beside the password field, which no longer renders.
+            const forgot = document.querySelector('a[href$="' + config.forgot + '"]');
+
+            if (forgot) {
+                forgot.style.display = staff ? 'none' : '';
+            }
         };
 
         email.addEventListener('input', update);
-        // Enter in the address field would otherwise post the form with no password.
+        // Enter in the address field: a form whose submit button is not rendered may not submit at all.
+        email.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && isStaff(email.value)) {
+                event.preventDefault();
+                window.location.assign(config.url);
+            }
+        });
+        // Any other submit with a staff address would post the form with no password.
         form.addEventListener('submit', (event) => {
             if (isStaff(email.value)) {
                 event.preventDefault();

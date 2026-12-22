@@ -36,13 +36,15 @@ route, so it cannot take a page from the site, and it answers before the CP's
 sign-in check. On Statamic's login page, an address at one of
 `staff_sign_in.email_domains` (`inly.se`) hides the password and the other
 rows of the form and shows **Continue with Core Cloud**, which opens the start
-route, as pressing Enter in the address field then does. A browser that has
+route, as pressing Enter in the address field then does; the "Forgot
+password?" link is hidden with them. A browser that has
 signed in as staff before carries `core_web_staff_browser` (a year, not
-httpOnly, naming no one and granting nothing), and its login page shows
+httpOnly or encrypted, naming no one and granting nothing), and its login page shows
 **Sign in with Core Cloud** without typing anything. The page is Statamic's
 Vue page, so a script core-web adds to every CP page (`Statamic::inlineScript`)
 waits for the login form and adds to it, finding its rows from their inputs.
-With CMS sign-in on, the login page is Core's and none of this shows there;
+With CMS sign-in on, the login page is Core's (unless
+`cms_sign_in.local_password_sign_in` is on) and none of this shows there;
 `<cp>/inly` still works.
 
 **Which account.** On Statamic Pro each person gets a super account of their

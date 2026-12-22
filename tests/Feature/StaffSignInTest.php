@@ -433,13 +433,14 @@ class StaffSignInTest extends CmsSignInTestCase
 
         $this->assertNotNull($cookie);
         $this->assertFalse($cookie->isHttpOnly());
+        $this->assertSame('1', $cookie->getValue());
         $this->assertGreaterThan(now()->addDays(300)->getTimestamp(), $cookie->getExpiresTime());
     }
 
     public function test_the_login_page_carries_the_staff_script(): void
     {
         $this->get($this->cp('auth/login'))->assertOk()
-            ->assertSee('window.CoreWebStaffSignIn = {"url":"/!/core-web/staff-sign-in","login":"/cp/auth/login","cookie":"core_web_staff_browser","domains":["inly.se"]', false)
+            ->assertSee('window.CoreWebStaffSignIn = {"url":"/!/core-web/staff-sign-in","login":"/cp/auth/login","forgot":"/cp/auth/password/reset","cookie":"core_web_staff_browser","domains":["inly.se"]', false)
             ->assertSee('Continue with Core Cloud', false);
     }
 

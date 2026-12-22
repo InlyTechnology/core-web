@@ -26,7 +26,7 @@ class StaffSignInBesideCmsSignInTest extends StaffSignInTest
         $this->assertAuthenticated('web');
     }
 
-    /** The login page is Core's here, so there is no page for the script; the short address still starts staff sign-in. */
+    /** The login page is Core's here, so it redirects and there is no page for the script. */
     public function test_the_login_page_carries_the_staff_script(): void
     {
         $this->get($this->cp('auth/login'))->assertRedirect();
