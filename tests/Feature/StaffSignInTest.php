@@ -189,6 +189,40 @@ class StaffSignInTest extends CmsSignInTestCase
         $this->assertGuest('web');
     }
 
+    public function test_core_login_access_alone_signs_in(): void
+    {
+        $this->claims = ['inly_role' => null, 'inly_grants' => ['cli']];
+
+        $this->signIn()->assertRedirect('/cp/collections');
+
+        $this->assertAuthenticated('web');
+    }
+
+    public function test_the_developer_grant_in_inly_grants_signs_in(): void
+    {
+        $this->claims = ['inly_role' => null, 'inly_grants' => ['developer']];
+
+        $this->signIn()->assertRedirect('/cp/collections');
+
+        $this->assertAuthenticated('web');
+    }
+
+    public function test_an_unknown_grant_is_refused(): void
+    {
+        $this->claims = ['inly_role' => null, 'inly_grants' => ['other']];
+
+        $this->signIn()->assertStatus(403);
+        $this->assertGuest('web');
+    }
+
+    public function test_core_login_access_does_not_let_in_someone_who_is_not_one_of_inlys_people(): void
+    {
+        $this->claims = ['sub' => 'pairwise-abc', 'inly_role' => null, 'inly_grants' => ['cli']];
+
+        $this->signIn()->assertStatus(403);
+        $this->assertGuest('web');
+    }
+
     public function test_someone_who_is_not_one_of_inlys_people_is_refused(): void
     {
         $this->claims = ['sub' => 'pairwise-abc'];
