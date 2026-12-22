@@ -814,6 +814,7 @@ class CoreWebServiceProvider extends ServiceProvider
         Statamic::booted(fn () => $this->app->make(Router::class)
             ->prependMiddlewareToGroup('statamic.cp.authenticated', EndStaffSessions::class)
             ->pushMiddlewareToGroup('web', EndStaffSessions::class)
+            ->pushMiddlewareToGroup('web', PasskeyForSweptAccount::class)
             ->pushMiddlewareToGroup('statamic.cp', PasskeyForSweptAccount::class));
         Event::listen(ImpersonationEnded::class, [EndStaffSessions::class, 'stopped']);
 

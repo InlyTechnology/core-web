@@ -57,10 +57,15 @@ does not count as a staff sign-in, so it does not keep the account. A
 machine they signed in with `content:login` stops within the same time, and
 the login page leads staff to this sign-in
 ([Content pull](content-pull.md), **Inly staff**). A passkey added to such an
-account stays in the person's authenticator after the account is deleted:
-signing in with it then answers that the account is gone (422) and points to
-staff sign-in, which makes the account again under the same id, and the
-passkey works again. With
+account stays in the person's authenticator after the account is deleted.
+Signing in with it then answers why (422) instead of Statamic's "Server
+Error". Where users live in the database (on Laravel Cloud) the passkey is
+kept beside the account, so signing in as Inly staff again (Core Cloud's
+**Sign in to CMS** links here) makes the account under the same id and the
+passkey works again. Where users are files the passkey is deleted with the
+account: after signing in as Inly staff, remove it from the authenticator and
+add a new one. A passkey made before v0.58.0 named an id that never comes
+back, so it goes the same way. With
 CMS sign-in on, the accounts staff sign-in made resolve beside Core's own.
 
 Where users live in the database (on Laravel Cloud), the `users` table needs

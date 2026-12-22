@@ -8,13 +8,11 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 ## Unreleased
 
-- **A passkey whose account is gone says so**: signing in with a passkey made
-  on an account staff sign-in had made, after the sweep deleted that account,
+- **A passkey whose account is gone says why**: signing in with a passkey
+  whose account the staff sweep deleted, or that is no longer on its account,
   answered 500 and the login page showed "Server Error". It now answers 422
-  with a message that leads to staff sign-in, which makes the account again
-  under the same id, after which the passkey works. A passkey made before
-  v0.58.0 named an id that never comes back: remove it from the
-  authenticator and add a new one. See `docs/staff-sign-in.md`, How long.
+  with what to do next, on the CP's and the front end's passkey sign-in. See
+  `docs/staff-sign-in.md`, How long.
 
 ## v0.59.0
 

@@ -419,26 +419,67 @@ class StaffSignInTest extends CmsSignInTestCase
 
     public function test_a_passkey_whose_account_the_sweep_deleted_says_why(): void
     {
+        $handle = $this->sweptStaffAccount();
+
+        $this->passkeySignIn($handle)->assertStatus(422)
+            ->assertJson(['message' => __('core-web::staff.passkey_gone_with_account')]);
+        $this->passkeySignIn($handle, '/!/auth/passkeys/auth')->assertStatus(422);
+    }
+
+    public function test_where_passkeys_outlive_accounts_the_sweep_leaves_one_that_works_again(): void
+    {
+        $handle = $this->sweptStaffAccount();
+        config(['statamic.users.repositories.'.config('statamic.users.repository').'.driver' => 'eloquent']);
+
+        $this->passkeySignIn($handle)->assertStatus(422)
+            ->assertJson(['message' => __('core-web::staff.passkey_account_gone')]);
+    }
+
+    public function test_a_passkey_no_longer_on_its_account_says_why(): void
+    {
         $this->signIn();
-        $id = (string) User::findByEmail('anna@inly.se')->id();
+        $handle = self::b64((string) User::findByEmail('anna@inly.se')->id());
+        Auth::guard('web')->logout();
+
+        $this->passkeySignIn($handle, rawId: self::b64('a removed credential'))->assertStatus(422)
+            ->assertJson(['message' => __('core-web::staff.passkey_not_on_account')]);
+    }
+
+    #[DataProvider('handlesLeftToStatamic')]
+    public function test_any_other_passkey_sign_in_goes_on_to_statamic(string $handle): void
+    {
+        $this->signIn();
+        $handle = $handle === 'account' ? self::b64((string) User::findByEmail('anna@inly.se')->id()) : $handle;
+        Auth::guard('web')->logout();
+
+        // Statamic's own answer to a credential that does not verify.
+        $this->passkeySignIn($handle)->assertStatus(500);
+    }
+
+    public static function handlesLeftToStatamic(): array
+    {
+        return [
+            'an account that exists' => ['account'],
+            'no uuid' => [self::b64('42')],
+            'not base64' => ['%%%'],
+        ];
+    }
+
+    private function sweptStaffAccount(): string
+    {
+        $this->signIn();
+        $handle = self::b64((string) User::findByEmail('anna@inly.se')->id());
         Auth::guard('web')->logout();
 
         $this->travel(25)->hours();
         $this->artisan('core-web:prune-staff-accounts')->assertSuccessful();
 
-        $this->postJson($this->cp('auth/passkeys'), ['response' => ['userHandle' => self::b64($id)]])
-            ->assertStatus(422)
-            ->assertJson(['message' => __('core-web::staff.passkey_account_gone')]);
+        return $handle;
     }
 
-    public function test_a_passkey_whose_account_exists_goes_on_to_statamic(): void
+    private function passkeySignIn(string $handle, ?string $path = null, ?string $rawId = null): TestResponse
     {
-        $this->signIn();
-        $id = (string) User::findByEmail('anna@inly.se')->id();
-        Auth::guard('web')->logout();
-
-        $this->postJson($this->cp('auth/passkeys'), ['response' => ['userHandle' => self::b64($id)]])
-            ->assertJsonMissing(['message' => __('core-web::staff.passkey_account_gone')]);
+        return $this->postJson($path ?? $this->cp('auth/passkeys'), array_filter(['rawId' => $rawId, 'response' => ['userHandle' => $handle]]));
     }
 
     public function test_an_unknown_key_reads_the_keys_again_only_once_a_minute(): void
