@@ -10,9 +10,9 @@ one it moves to. Before 1.0 such a release bumps the minor version.
 
 - **A passkey whose account is gone says why**: signing in with a passkey
   whose account was deleted (by the staff sweep or otherwise), or that is no
-  longer on its account,
-  answered 500 and the login page showed "Server Error". It now answers 422
-  with what to do next, on the CP's and the front end's passkey sign-in. See
+  longer on its account, answered 500 and the login page showed "Server
+  Error". It now answers 422 with what to do next, on the CP's and the front
+  end's passkey sign-in. See
   `docs/staff-sign-in.md`, How long.
 
 ## v0.59.0
