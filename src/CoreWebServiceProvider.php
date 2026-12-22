@@ -77,6 +77,7 @@ use Inly\CoreWeb\Favicons\CpFavicon;
 use Inly\CoreWeb\Forms\CoreForms;
 use Inly\CoreWeb\Hosts\RedirectHostVariants;
 use Inly\CoreWeb\Live\CoreLive;
+use Inly\CoreWeb\Mail\FormDebuggingController;
 use Inly\CoreWeb\Mail\MailSender;
 use Inly\CoreWeb\Mail\TestSenderEmail;
 use Inly\CoreWeb\Media\CheckMediaCommand;
@@ -423,6 +424,10 @@ class CoreWebServiceProvider extends ServiceProvider
         $this->publishesMigrations([__DIR__.'/../database/migrations/2026_10_27_000000_add_core_web_consent_snapshots.php' => database_path('migrations/2026_10_27_000000_add_core_web_consent_snapshots.php')], 'core-web-consent-snapshots-migration');
         // Under the driver's own names, so --force replaces copies the site published from the driver.
         $this->publishes(collect(glob(__DIR__.'/../database/cloud-migrations/*.php'))->mapWithKeys(fn (string $file): array => [$file => database_path('migrations/'.basename($file))])->all(), 'core-web-cloud-migrations');
+
+        if (self::enabled('form_debugging')) {
+            $this->bootFormDebugging();
+        }
 
         if (self::enabled('snapshots')) {
             $this->bootSnapshots();
@@ -949,6 +954,25 @@ class CoreWebServiceProvider extends ServiceProvider
                 ->cron($cron)
                 ->withoutOverlapping());
         }
+    }
+
+    /** Utilities > Form debugging: its table is run by the site's own `migrate`, the deploy's included. */
+    private function bootFormDebugging(): void
+    {
+        $this->loadViews();
+        $this->loadMigrationsFrom(__DIR__.'/../database/form-debugging-migrations');
+
+        Utility::extend(function (): void {
+            Utility::register('form_debugging')
+                ->view('core-web::utilities.form-debugging', fn (Request $request): array => FormDebuggingController::data($request))
+                ->title(__('Form debugging'))
+                ->icon('mail-check')
+                ->description(__('Addresses whose form submissions are mailed back to them alone, for testing forms on the live site.'))
+                ->routes(function ($router): void {
+                    $router->post('add', [FormDebuggingController::class, 'add'])->name('add');
+                    $router->delete('{id}', [FormDebuggingController::class, 'remove'])->whereNumber('id')->name('remove');
+                });
+        });
     }
 
     private function bootSeo(): void

@@ -114,6 +114,11 @@ return [
     | @coreBlock markers that let a click in the frame pick a field. Needs
     | `content`.
     |
+    | form_debugging: the control panel's Utilities > Form debugging, a list
+    | of addresses whose Statamic form submissions are mailed back to them
+    | alone (see `mail.test_senders` below), with its table, run by the
+    | site's own `migrate`.
+    |
     */
 
     'features' => [
@@ -136,6 +141,7 @@ return [
         'favicons' => false,
         'buttons' => false,
         'preview' => false,
+        'form_debugging' => false,
     ],
 
     /*
@@ -149,13 +155,15 @@ return [
     | mail.from.address while that is unset or Laravel's `hello@example.com`;
     | MAIL_FROM_ADDRESS still wins. No local part leaves mail.from alone.
     |
-    | test_senders: a Statamic form submission whose address field (a field
-    | with `input_type: email`) is one of these is mailed to that address
-    | alone, not to the form's own recipients, so Inly testing a live site's
-    | forms sends the client no email. `@domain` names a whole domain. The
-    | submission is still stored, and webhooks or listeners of the site's own
-    | still see it. [] turns it off; a site with its own
-    | `statamic.forms.send_email_job` keeps it, without this.
+    | test_senders: a Statamic form submission whose address field (the
+    | form's first field with `input_type: email`) is one of these, or one
+    | listed under Utilities > Form debugging in the CP, is mailed to that
+    | address alone, not to the form's own recipients, so testing a live
+    | site's forms sends the client no email. `@domain` names a whole domain.
+    | The CP list (`features.form_debugging`) is usually enough; none is
+    | listed by default. The submission is still stored, and webhooks or
+    | listeners of the site's own still see it. A site with its own
+    | `statamic.forms.send_email_job` keeps it, without either.
     |
     */
 
@@ -164,7 +172,7 @@ return [
             'local_part' => env('MAIL_FROM_LOCAL_PART'),
             'domain' => env('MAIL_FROM_DOMAIN', 'transactional.inly.dev'),
         ],
-        'test_senders' => ['@inly.se'],
+        'test_senders' => [],
     ],
 
     /*

@@ -6,6 +6,31 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **Form debugging in the CP**: with `features.form_debugging` on,
+  Utilities > Form debugging lists the addresses whose Statamic form
+  submissions are mailed back to them alone, for testing forms on a live
+  site. Super users (or a role given the utility) add and remove them. Its
+  table comes with the site's own `migrate`. See `docs/mail-sender.md`, Test
+  submissions.
+
+  **Breaking:** `mail.test_senders` is now empty by default: an `@inly.se`
+  address is no longer a test sender by itself, so a visitor typing one can no
+  longer keep a submission from the client.
+
+  **Affected:** every site whose `config/core-web.php` does not set
+  `test_senders` (`grep -n test_senders config/core-web.php`).
+
+  **Upgrade:** switch `form_debugging` on in `config/core-web.php`, deploy (or
+  `php artisan migrate`), and add each tester's address under Utilities >
+  Form debugging. A site that wants the whole domain back sets
+  `'test_senders' => ['@inly.se']` beside `from` in its own `mail` block.
+
+  **Verify:** submit a form as a listed address: only that address gets the
+  email. Submit it as an unlisted `@inly.se` address: the form's recipients
+  get it.
+
 ## v0.62.0
 
 - **Test submissions go to the tester, not the client**: a Statamic form
