@@ -6,7 +6,7 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
-## Unreleased
+## v0.58.0
 
 - **Staff keep their drafts**: an account staff sign-in makes gets the same
   id each time, so a person whose account was deleted after a day and made
