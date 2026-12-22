@@ -53,9 +53,8 @@ own, stamped with their core-auth subject (`core_web_staff_sub`) and holding
 no password; an address change at core-auth follows to it. An account at
 the same address that staff sign-in did not make, the client's or Core's, is
 never taken over: the sign-in is refused (409). Core login access (`cli`) is
-granted on every site at once, so a `cli` holder gets this super account on
-every website with staff sign-in; taking the grant away ends it at their
-next sign-in. On Solo, which allows one
+granted on every site at once, so a `cli` holder gets in on every website
+with staff sign-in. On Solo, which allows one
 account, everyone signs into the site's one account as it is, changing
 nothing on it; a site with no account gets one made as on Pro, and a site
 holding more than one is refused.
