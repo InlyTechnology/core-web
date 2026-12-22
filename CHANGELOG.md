@@ -6,6 +6,13 @@ saying what breaks, how to find the affected code, how to migrate and how to
 verify. Read the notes of every version between the one a site had and the
 one it moves to. Before 1.0 such a release bumps the minor version.
 
+## Unreleased
+
+- **The content checks widget's all-clear line reads as a row**: the label on
+  the left and its **All clear** badge on the right, like the check rows above
+  it, with a chevron in place of the browser's triangle. It no longer runs the
+  badge into the label.
+
 ## v0.63.0
 
 - **Form debugging in the CP**: with `features.form_debugging` on,

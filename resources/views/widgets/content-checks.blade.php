@@ -28,9 +28,12 @@
         @endforeach
         @if ($clear !== [])
             <details>
-                {{-- No flex on the summary: it would hide the marker that shows the line opens. --}}
-                <summary class="cursor-pointer">
-                    <span class="font-medium">{{ $clearLabel }}</span>
+                {{-- Laid out as a row above, badge on the right; the chevron stands in for the browser's marker. --}}
+                <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
+                    <span class="flex items-center gap-2">
+                        <ui-icon name="chevron-down" class="size-3 shrink-0 text-gray-500"></ui-icon>
+                        <span class="font-medium">{{ $clearLabel }}</span>
+                    </span>
                     <ui-badge color="green" text="{{ __('All clear') }}"></ui-badge>
                 </summary>
                 <ul class="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400">
